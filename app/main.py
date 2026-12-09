@@ -40,7 +40,11 @@ async def auth_gate(request: Request, call_next):
             if not user:
                 return JSONResponse({'detail': '未登录或会话已过期'}, status_code=401)
             request.state.user = user
-    return await call_next(request)
+    response = await call_next(request)
+    if path.startswith('/static/'):
+        # 静态资源每次重新校验，避免升级后浏览器继续使用旧界面
+        response.headers['Cache-Control'] = 'no-cache'
+    return response
 
 
 def _user(request):

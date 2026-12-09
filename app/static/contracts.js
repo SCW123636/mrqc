@@ -644,7 +644,7 @@
     var missing = hybrid && modelReady === false;
     hint.className = 'mode-hint' + (missing ? ' warn' : '');
     hint.textContent = missing
-      ? '当前未配置模型 Key，选择“规则+模型”也会自动按仅规则完成；可先到系统设置配置。'
+      ? '当前未配置模型 Key，选择“规则+模型”也会自动按仅规则完成；模型接入由部署人员配置。'
       : '规则+模型需要已配置模型 Key；未配置时自动按仅规则完成。';
     flow.textContent = hybrid
       ? '上传合同 → 解析正文 → 规则检查 → 模型复核 → 人工复核'

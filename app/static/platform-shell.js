@@ -49,11 +49,12 @@
     var nav = byId('platformNav');
     if (!nav || !registry) return;
     var groups = [];
-    registry.modules.forEach(function (module) {
+    var visible = registry.modules.filter(function (module) { return !module.hidden; });
+    visible.forEach(function (module) {
       if (groups.indexOf(module.group) < 0) groups.push(module.group);
     });
     nav.innerHTML = groups.map(function (group) {
-      return '<div class="grp">' + esc(group) + '</div>' + registry.modules.filter(function (module) {
+      return '<div class="grp">' + esc(group) + '</div>' + visible.filter(function (module) {
         return module.group === group;
       }).map(function (module) {
         var active = module.id === activeModule;

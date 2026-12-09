@@ -76,6 +76,7 @@ MODULES = [
         'group': '系统',
         'icon': 'settings',
         'status': 'active',
+        'hidden': True,
         'route': {'view': 'settings'},
         'description': '配置模型接入地址与 API Key，验证连接并查看本地部署信息。',
     },

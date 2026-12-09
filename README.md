@@ -15,7 +15,7 @@
 
 | 平台 | Python 版本 | 启动方式 |
 | --- | --- | --- |
-| Windows x64 | 3.10 / 3.11 / 3.12 | 双击 `启动医案智控.bat`（三个版本均内置解释器，任选其一） |
+| Windows x64 | 内置 3.11 | 解压后双击 `启动医案智控.bat`（与宿主机 Python 无关） |
 | Linux x86_64 | 3.10 / 3.11 / 3.12 | 选择与 `python3 --version` 匹配的包，执行 `./start.sh` |
 
 Linux 要求 glibc ≥ 2.28（Ubuntu 20.04+ / Debian 10+ / CentOS 8+），依赖已放入 `wheels/`，首次启动离线安装到 `vendor/`。

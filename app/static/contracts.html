@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>医案智控 · 合同审核</title>
+  <script>
+    if (location.protocol === 'file:') location.replace('http://127.0.0.1:8801/contracts');
+  </script>
+  <link rel="stylesheet" href="/static/platform.css">
+  <link rel="stylesheet" href="/static/contracts.css">
+</head>
+<body class="medical-workbench contracts-page">
+<header class="topbar platform-topbar">
+  <button class="sidebar-toggle" id="sidebarToggle" aria-label="展开或收起功能导航" aria-expanded="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+  <a class="platform-brand" href="/workbench?view=overview" aria-label="返回医疗智能体首页">
+    <span class="logo">医</span><span class="brand-copy"><b id="platformName">医案智控</b><small id="platformTitle">医疗智能体工作台</small></span>
+  </a>
+  <div class="top-right">
+    <span class="agent-online"><i></i><span id="agentOnline">智能体在线</span></span>
+    <span><i>当前账号</i> <span class="who" id="currentUser">当前用户</span></span>
+    <span><i>系统</i> <span class="who" id="sysVer">—</span></span>
+    <span id="clock"></span>
+  </div>
+</header>
+<div class="app">
+  <aside class="sidebar">
+    <div class="agent-context">
+      <span class="agent-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3"/></svg></span>
+      <span><b>医疗智能体</b><small id="agentRole" title="临床、病案与合同法务协作助手">临床 · 病案 · 合同审核</small></span><i class="online-dot" title="在线"></i>
+    </div>
+    <nav class="nav" id="platformNav" aria-label="医疗智能体功能模块">
+      <div class="grp">智能体</div>
+      <button onclick="location.href='/workbench?view=overview'">智能体首页</button>
+      <div class="grp">业务功能</div>
+      <button onclick="location.href='/workbench?view=todo'">病历质控</button>
+      <button class="active" aria-current="page">合同审核</button>
+    </nav>
+    <div class="side-foot">专业判断由人确认<br><span id="footScope">全部科室</span></div>
+  </aside>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+  <main class="main">
+    <header class="workspace-head contract-workspace-head">
+      <div class="workspace-title">
+        <h1 id="wsTitle">合同审核</h1>
+      </div>
+      <div class="workspace-actions">
+        <button class="btn" type="button" onclick="location.href='/workbench?view=overview'">返回工作台</button>
+        <button class="btn" type="button" id="backListBtn" hidden>返回列表</button>
+        <button class="btn" type="button" id="rulesBtn">规则制定</button>
+        <button class="btn primary" id="newReviewBtn" type="button">新建审核</button>
+      </div>
+    </header>
+    <div class="scroll contract-scroll">
+
+      <!-- 列表主页：先选合同，进入后查看风险问题与原文 -->
+      <section id="viewList">
+        <div class="ct-metrics" aria-label="审核指标">
+          <div class="ct-metric warn"><span>待复核问题</span><b id="statPending">0</b><small>项</small></div>
+          <div class="ct-metric bad"><span>高风险</span><b id="statHigh">0</b><small>项</small></div>
+          <div class="ct-metric"><span>中风险</span><b id="statMedium">0</b><small>项</small></div>
+          <div class="ct-metric"><span>合同总数</span><b id="statRunning">0</b><small>份</small></div>
+        </div>
+        <div class="ct-toolbar">
+          <button type="button" class="ct-chip on" data-lfilter="contracts">全部合同 <span id="cntCtContracts">0</span></button>
+          <button type="button" class="ct-chip" data-lfilter="running">审核中 <span id="cntCtRunning">0</span></button>
+          <span class="ct-spacer"></span>
+          <input class="ct-search" id="listSearch" type="search" placeholder="合同名称 / 类型" aria-label="搜索合同">
+        </div>
+        <div class="ct-table-wrap">
+          <table class="ct-table" id="ctTable">
+            <thead id="ctHead"></thead>
+            <tbody id="ctRows"><tr><td colspan="6" class="ct-loading">加载中…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 该合同的问题清单 -->
+      <section id="viewProblems" hidden>
+        <div class="ct-problem-head">
+          <div class="ct-ph-main"><b id="probContract">—</b><small id="probMeta"></small></div>
+          <div class="ct-ph-stats" id="probStats"></div>
+        </div>
+        <div class="ct-toolbar">
+          <button type="button" class="ct-chip on" data-psev="all">全部 <span id="probCntAll">0</span></button>
+          <button type="button" class="ct-chip" data-psev="high">高风险 <span id="probCntHigh">0</span></button>
+          <button type="button" class="ct-chip" data-psev="medium">中风险 <span id="probCntMedium">0</span></button>
+          <button type="button" class="ct-chip" data-psev="low">低风险 <span id="probCntLow">0</span></button>
+        </div>
+        <div class="ct-table-wrap">
+          <table class="ct-table mode-problems" id="problemTable">
+            <thead>
+              <tr><th style="width:84px">程度</th><th style="width:264px">问题</th><th>简要说明</th>
+                <th style="width:126px">规则</th><th style="width:76px">操作</th></tr>
+            </thead>
+            <tbody id="problemRows"><tr><td colspan="5" class="ct-loading">加载中…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 详情：原文 + 风险复核 -->
+      <section id="viewDetail" hidden>
+        <nav class="mobile-panes" aria-label="合同审核视图">
+          <button type="button" data-pane="document" class="active">原文</button>
+          <button type="button" data-pane="risks">风险</button>
+        </nav>
+        <div class="contract-workbench" id="contractWorkbench" data-pane="document">
+          <section class="document-pane" id="detailPanel" aria-label="合同原文与审核结果">
+            <div class="loading">正在加载合同审核工作台…</div>
+          </section>
+          <aside class="risk-pane" id="riskPanel" aria-label="风险提示与复核">
+            <div class="loading">选择合同后查看风险提示</div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 规则制定 -->
+      <section id="viewRules" hidden>
+        <div class="platform-page" id="contractRulesHost"><div class="loading">正在加载规则制定…</div></div>
+      </section>
+
+    </div>
+    <footer class="statusbar">
+      <span id="sbTotal">共 0 份合同</span>
+      <div class="r"><span>院内网 · 合同审核</span><span id="sbClock">—</span></div>
+    </footer>
+  </main>
+</div>
+<div class="modal-mask" id="uploadMask" hidden>
+  <section class="upload-dialog" role="dialog" aria-modal="true" aria-labelledby="uploadTitle">
+    <header class="dialog-head">
+      <div><div class="section-kicker">NEW REVIEW</div><h2 id="uploadTitle">新建合同审核</h2></div>
+      <button class="icon-btn" id="closeUploadBtn" type="button" aria-label="关闭">×</button>
+    </header>
+    <form id="uploadForm">
+      <label class="dropzone" id="dropzone" for="fileInput">
+        <span class="dropzone-icon">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4"/><path d="M5 14v5h14v-5"/></svg>
+        </span>
+        <b id="fileName">点击选择或拖入合同文件</b>
+        <span>PDF / DOCX / TXT / MD，单份不超过 20MB</span>
+        <input id="fileInput" type="file" accept=".pdf,.docx,.txt,.md" required>
+      </label>
+      <div class="form-grid">
+        <label class="field"><span>合同名称</span><input id="titleInput" type="text" maxlength="200" placeholder="留空则使用文件名"></label>
+        <label class="field"><span>合同类型</span><select id="typeInput"><option value="">自动识别 / 未分类</option><option>采购合同</option><option>服务合同</option><option>工程合同</option><option>租赁合同</option><option>技术开发合同</option><option>合作协议</option><option>其他</option></select></label>
+      </div>
+      <div class="mode-choice" role="radiogroup" aria-label="审核方式">
+        <label class="mode-option"><input type="radio" name="reviewMode" value="rules" checked>
+          <span><b>仅规则审核</b><small>确定性检查，无需模型，速度快</small></span></label>
+        <label class="mode-option"><input type="radio" name="reviewMode" value="hybrid">
+          <span><b>规则 + 模型</b><small>规则之外补充语义风险，需要模型 Key</small></span></label>
+      </div>
+      <div class="mode-hint" id="modeHint">规则+模型需要已配置模型 Key；未配置时自动按仅规则完成。</div>
+      <div class="upload-guidance"><b>审核流程</b><span id="uploadFlow">上传合同 → 解析正文 → 规则检查 → 人工复核</span></div>
+      <div class="error" id="uploadError" role="alert"></div>
+      <footer class="dialog-actions">
+        <button class="btn" id="cancelUploadBtn" type="button">取消</button>
+        <button class="btn primary" id="uploadBtn" type="submit">上传并开始审核</button>
+      </footer>
+    </form>
+  </section>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/static/rule-authoring.js"></script>
+<script src="/static/platform-shell.js"></script>
+<script src="/static/contracts.js"></script>
+</body>
+</html>

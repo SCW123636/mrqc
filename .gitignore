@@ -1,0 +1,26 @@
+# 密钥与环境变量
+.env
+.env.*
+*.key
+
+# 运行期数据
+data/cases/
+data/uploads/
+data/tmp/
+data/contracts/
+data/qc.db
+data/qc.db-*
+data/settings.json
+data/server_validation.log
+results/
+ocr/
+
+# Python 缓存与虚拟环境
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+venv/
+.venv/
+vendor/
+*.log

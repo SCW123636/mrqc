@@ -1,0 +1,1819 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/platform.css">
+<title>医案智控 · 医疗智能体工作台</title>
+<script>
+  if (location.protocol === 'file:') location.replace('http://127.0.0.1:8801/workbench');
+</script>
+<style>
+/* 顶栏 */
+.topbar{height:48px;background:var(--top);color:#dbe6f0;display:flex;align-items:center;
+  justify-content:space-between;padding:0 16px 0 14px;position:relative;z-index:20}
+.org{display:flex;align-items:center;gap:9px;min-width:0}
+.org .logo{width:24px;height:24px;border-radius:2px;background:#2f7fbf;color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.org b{color:#fff;font-size:14px;font-weight:600;letter-spacing:.5px}
+.org span{font-size:11px;color:#8fb0cc;margin-left:8px;padding-left:8px;border-left:1px solid #3a5c7c}
+.top-right{display:flex;align-items:center;gap:14px;font-size:11.5px;color:#b9cde0}
+.top-right i{font-style:normal;color:#7fa3c3}
+.top-right .who{color:#fff}
+
+/* 布局 */
+.app{display:flex;height:calc(100vh - 48px);overflow:hidden}
+.sidebar{width:176px;flex:0 0 176px;background:var(--nav);border-right:1px solid var(--line);
+  display:flex;flex-direction:column}
+.nav{padding:8px 0;flex:1}
+.nav button{display:flex;align-items:center;justify-content:space-between;width:100%;height:34px;
+  border:0;border-radius:0;background:none;padding:0 14px;font-size:12.5px;color:var(--ink2);
+  border-left:3px solid transparent}
+.nav button:hover{background:#f5f8fb;color:var(--ink)}
+.nav button.active{background:var(--brand-l);color:var(--brand);border-left-color:var(--brand);font-weight:600}
+.nav .grp{font-size:10.5px;color:#9aa9b8;padding:12px 14px 5px;letter-spacing:.5px}
+.side-foot{border-top:1px solid var(--line2);padding:9px 14px;font-size:10.5px;color:#9aa9b8;line-height:1.7}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.view{display:none;flex:1;min-height:0}
+.view.active{display:flex;flex-direction:column}
+.scroll{overflow:auto;flex:1;min-height:0}
+
+/* 工具条 */
+.toolbar{height:42px;background:#fff;border-bottom:1px solid var(--line);display:flex;
+  align-items:center;gap:8px;padding:0 14px;flex:0 0 auto;flex-wrap:nowrap;overflow-x:auto}
+.toolbar .sep{width:1px;height:20px;background:var(--line2);margin:0 3px;flex:0 0 auto}
+.toolbar .spacer{flex:1}
+.search{height:26px;border:1px solid var(--line);border-radius:3px;padding:0 9px;width:180px;font-size:11.5px;flex:0 0 auto}
+select.ctl,input.ctl{height:26px;border:1px solid var(--line);border-radius:3px;padding:0 7px;
+  font-size:11.5px;background:#fff;color:var(--ink2);flex:0 0 auto}
+
+/* 指标条 */
+.metrics{display:flex;background:#fff;border-bottom:1px solid var(--line);flex:0 0 auto;overflow-x:auto}
+.metric{padding:9px 18px;border-right:1px solid var(--line2);min-width:132px;flex:0 0 auto}
+.metric .k{font-size:10.5px;color:var(--muted)}
+.metric .v{font-size:18px;font-weight:700;line-height:1.35;font-family:Consolas,"Microsoft YaHei",monospace}
+.metric .v small{font-size:10.5px;font-weight:400;color:var(--muted);margin-left:2px;font-family:"Microsoft YaHei"}
+.metric .v.red{color:var(--red)}.metric .v.green{color:var(--green)}.metric .v.amber{color:var(--amber)}
+
+/* 表格 */
+.table-wrap{background:#fff;border:1px solid var(--line);margin:10px 14px 14px;overflow:auto}
+table.grid{width:100%;border-collapse:collapse;table-layout:fixed;min-width:820px}
+.grid th{background:#eef1f5;color:#55677a;font-weight:600;font-size:11px;text-align:left;
+  border-bottom:1px solid var(--line);border-right:1px solid var(--line2);padding:0 8px;height:30px;white-space:nowrap}
+.grid td{height:34px;padding:0 8px;border-bottom:1px solid var(--line2);border-right:1px solid var(--line2);
+  font-size:12px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grid th:last-child,.grid td:last-child{border-right:0}
+.grid tbody tr:hover{background:#f6f9fc;cursor:pointer}
+.grid tbody tr.sel{background:#eef5fb}
+.grid .num{font-family:Consolas,monospace;font-size:11.5px}
+.grid .ops button{margin-right:4px}
+.empty{padding:40px;text-align:center;color:var(--muted);font-size:12px}
+
+/* 病历清单 */
+.case-grid .pd{color:var(--red);font-weight:600}
+
+/* 问题清单 */
+.prob-who{font-size:12px;font-weight:600;color:var(--ink);padding-right:6px;white-space:nowrap}
+.prob-who small{font-weight:400;color:var(--muted);margin-left:6px;font-size:10.5px}
+.problem-grid td{white-space:normal;height:auto;padding:7px 8px;vertical-align:top;line-height:1.5}
+.problem-grid .rule{font-family:Consolas,monospace;font-size:11px;color:var(--ink2)}
+.problem-grid .quote{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink2);font-size:11.5px}
+.problem-grid .quote.none{color:var(--muted)}
+.problem-grid .df-cell b{display:block;font-size:12px;font-weight:600}
+.problem-grid .df-cell small{display:block;margin-top:1px;color:var(--muted);font-size:10px}
+.problem-grid .page{font-family:Consolas,monospace;color:var(--muted);font-size:11px}
+
+/* 状态 */
+.st{display:inline-flex;align-items:center;gap:4px;height:19px;padding:0 7px;border-radius:2px;font-size:10.5px;white-space:nowrap}
+.st:before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+.st.todo{background:var(--amber-l);color:var(--amber)}
+.st.doing{background:var(--blue-l);color:var(--blue)}
+.st.ok{background:var(--green-l);color:var(--green)}
+.st.arch{background:#eef1f5;color:#6b7c8f}
+.grade{display:inline-flex;align-items:center;justify-content:center;width:20px;height:19px;border-radius:2px;
+  font-size:11px;font-weight:700;margin-right:5px;vertical-align:1px}
+.score{font-family:Consolas,monospace;font-size:13px;font-weight:700}
+
+/* 患者信息条 */
+.patient-bar{background:#fff;border-bottom:1px solid var(--line);padding:9px 14px 8px;flex:0 0 auto}
+.pb-top{display:flex;align-items:baseline;gap:10px;margin-bottom:7px;flex-wrap:wrap}
+.pb-top .name{font-size:16px;font-weight:700;letter-spacing:1px}
+.pb-top .sex,.pb-top .age{font-size:12px;color:var(--ink2)}
+.pb-top .no{font-family:Consolas,monospace;font-size:11.5px;color:var(--muted);margin-left:4px}
+.pb-top .spacer{flex:1}
+.pb-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px 18px}
+.pb-item{display:flex;gap:6px;min-width:0}
+.pb-item .k{color:var(--muted);font-size:10.5px;flex:0 0 auto}
+.pb-item .v{color:var(--ink);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pb-item .v.warn{color:var(--red);font-weight:600}
+
+/* 三栏 */
+.work{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 384px;min-height:0;overflow:hidden}
+.pane{min-height:0;display:flex;flex-direction:column;background:#fff;border-right:1px solid var(--line);overflow:hidden}
+.pane:last-child{border-right:0;background:#fafbfc}
+.pane-h{height:31px;flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;
+  padding:0 10px;background:#f4f6f8;border-bottom:1px solid var(--line);font-size:11px;color:#5c6f81;font-weight:600}
+.pane-b{flex:1;overflow:auto;min-height:0}
+
+/* 原文 */
+.text-tools{display:flex;align-items:center;gap:6px;padding:5px 10px;border-bottom:1px solid var(--line2);background:#fff;flex:0 0 auto;flex-wrap:wrap}
+.text-body{padding:14px 22px 40px;background:#f7f8fa}
+.page{background:#fff;border:1px solid var(--line);margin-bottom:12px;padding:16px 20px 18px;
+  font:13px/1.95 "SimSun","Songti SC",serif;color:#1a1a1a;box-shadow:0 1px 2px rgba(16,42,67,.04)}
+.page-h{font:11px/1.4 "Microsoft YaHei";color:#8a99a8;border-bottom:1px dashed #dfe5ec;
+  padding-bottom:6px;margin-bottom:10px;display:flex;justify-content:space-between}
+.page p{margin:0 0 7px;text-indent:2em}
+.page .fld{text-indent:0}
+mark.hl{background:#fdeaea;color:#c62828;border-bottom:1px solid #d99a9a;padding:0 1px;transition:background .2s}
+mark.hl.flash{background:#f8c9c9;box-shadow:0 0 0 2px #dd8f8f}
+
+/* 缺陷栏 */
+.def-tools{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--line2);background:#fafbfc;flex:0 0 auto;flex-wrap:wrap}
+.chip{height:22px;padding:0 8px;border-radius:2px;border:1px solid var(--line);background:#fff;
+  font-size:11px;color:var(--ink2)}
+.chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.defect{border-bottom:1px solid var(--line2);padding:9px 12px;background:#fff;border-left:3px solid transparent;cursor:pointer}
+.defect:hover{background:#fcfdfe}
+.defect.active{border-left-color:var(--brand);background:#f7fbff}
+.defect.sev-严重{border-left-color:var(--red)}
+.defect.sev-一般{border-left-color:var(--amber)}
+.defect.sev-轻微{border-left-color:#93a6b8}
+.df-head{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.tag{height:18px;padding:0 6px;border-radius:2px;font-size:10.5px;display:inline-flex;align-items:center}
+.tag.red{background:var(--red-l);color:var(--red)}
+.tag.amber{background:var(--amber-l);color:var(--amber)}
+.tag.gray{background:#eef1f5;color:#6b7c8f}
+.tag.blue{background:var(--blue-l);color:var(--blue)}
+.tag.green{background:var(--green-l);color:var(--green)}
+.df-head .code{font-family:Consolas,monospace;font-size:10.5px;color:var(--muted)}
+.df-head .ded{font-family:Consolas,monospace;font-size:11px;color:var(--red);font-weight:700}
+.df-head .spacer{flex:1}
+.df-title{font-size:12.5px;font-weight:600;color:var(--ink);margin-bottom:4px;line-height:1.5}
+.df-quote{background:#f7f9fb;border:1px solid #eef2f6;border-radius:2px;padding:5px 7px;
+  font:11.5px/1.7 "SimSun","Songti SC",serif;color:#3d4d5c;margin-bottom:5px;white-space:pre-wrap}
+.df-meta{font-size:10.5px;color:var(--muted);line-height:1.65}
+.df-acts{display:flex;gap:5px;margin-top:7px;flex-wrap:wrap}
+.df-acts button{height:23px;font-size:11px}
+.df-state{margin-top:6px;font-size:10.5px;color:var(--green);display:none}
+.defect.done .df-state{display:block}
+.defect.done .df-acts{display:none}
+.defect.done{opacity:.62}
+
+/* 底部操作栏 */
+.actionbar{height:44px;flex:0 0 auto;background:#fff;border-top:1px solid var(--line);
+  display:flex;align-items:center;gap:8px;padding:0 14px}
+.actionbar .spacer{flex:1}
+.actionbar .hint{font-size:10.5px;color:var(--muted)}
+.actionbar .hint kbd{font-family:Consolas,monospace;background:#f0f3f6;border:1px solid var(--line);
+  border-radius:2px;padding:0 4px;margin:0 2px;font-size:10px;color:#5b6d7e}
+
+/* 统计条 */
+.scorebar{display:flex;align-items:center;gap:14px;padding:5px 14px;background:#fff;
+  border-top:1px solid var(--line2);flex:0 0 auto;flex-wrap:wrap}
+.scorebar .lbl{font-size:10.5px;color:var(--muted)}
+.scorebar .big{font-family:Consolas,monospace;font-size:17px;font-weight:700}
+.scorebar .grade-word{font-size:12px;font-weight:700}
+.scorebar .bar{flex:1;min-width:90px;height:5px;background:#eef1f5;border-radius:3px;overflow:hidden}
+.scorebar .bar i{display:block;height:100%;background:var(--brand)}
+.scorebar .s{margin-left:auto;font-size:11px;color:var(--muted)}
+
+/* 弹窗 */
+.modal-mask{position:fixed;inset:0;background:rgba(21,38,56,.42);z-index:90;display:none;align-items:flex-start;justify-content:center;padding:9vh 14px 14px;overflow:auto}
+.modal-mask.open{display:flex}
+.modal{width:580px;max-width:100%;background:#fff;border:1px solid #c9d3de;border-radius:3px;box-shadow:0 8px 28px rgba(10,30,50,.22)}
+.modal-h{height:38px;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 14px;
+  background:#f2f5f8;border-bottom:1px solid var(--line);font-size:13px;font-weight:600}
+.modal-h .x{width:24px;height:24px;padding:0;border:0;background:none;font-size:16px;color:#7b8b9c}
+.modal-h .x:hover{background:#e5ebf1;color:var(--ink)}
+.modal-b{padding:14px 16px 6px}
+.dropzone{border:1px dashed #b8c8d8;background:#f8fafc;border-radius:3px;padding:18px 14px;text-align:center;cursor:pointer}
+.dropzone:hover,.dropzone.hover{border-color:var(--brand);background:#f1f7fc}
+.dropzone b{display:block;font-size:12.5px;color:var(--ink);margin-bottom:3px}
+.dropzone span{font-size:10.5px;color:var(--muted)}
+.filelist{margin:8px 0 10px;border:1px solid var(--line2);max-height:108px;overflow:auto}
+.file-empty{padding:10px 9px;font-size:11px;color:var(--muted)}
+.file-item{display:flex;align-items:center;justify-content:space-between;padding:6px 9px;border-bottom:1px solid var(--line2);font-size:11.5px}
+.file-item:last-child{border-bottom:0}
+.file-item .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-item .s{color:var(--muted);font-size:10.5px;font-family:Consolas,monospace;margin-left:10px;flex:0 0 auto}
+.form-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.form-row label{width:68px;flex:0 0 68px;font-size:11px;color:#5c6f81;text-align:right}
+.form-row .ctl,.form-row input{flex:1;min-width:0}
+.form-row .ro{font-size:11.5px;color:var(--ink2)}
+.intake-sec{font-size:11px;font-weight:600;color:var(--ink);letter-spacing:.5px;margin:0 0 8px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.intake-sec + .form-row{margin-top:2px}
+.file-item .fn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-item .dt{flex:0 0 104px;height:22px;margin:0 8px;font-size:10.5px;padding:0 4px}
+.intake-hint{margin:0 0 8px;padding:6px 8px;border:1px solid var(--line2);background:#fafafa;
+  font-size:10.5px;color:var(--ink2);line-height:1.6}
+.intake-hint b{font-weight:600}
+.doc-src{padding:6px 9px;border-bottom:1px solid var(--line2);font-size:10.5px;color:var(--ink2)}
+.doc-src .f{color:var(--ink);font-size:11px}
+.doc-src .d{color:var(--muted)}
+.modal .note{background:#f7f9fb;border-left:2px solid var(--brand);padding:7px 9px;font-size:10.5px;
+  color:#54677a;line-height:1.7;margin:4px 0 10px}
+.modal-f{display:flex;justify-content:flex-end;gap:8px;padding:10px 14px;border-top:1px solid var(--line);background:#fafbfc}
+
+/* 质控进度 */
+.prog-head{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--ink2)}
+.prog-head .pct{font-family:Consolas,monospace;font-size:14px;font-weight:700;color:var(--brand)}
+.prog-bar{height:8px;border-radius:4px;background:#eef1f5;overflow:hidden;margin:8px 0 12px}
+.prog-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),#3a86c8);width:0;transition:width .45s}
+.pstage{display:flex;align-items:center;gap:9px;padding:5px 0;font-size:11.5px;color:#9aa9b8}
+.pstage .d{width:15px;height:15px;border-radius:50%;border:1.5px solid #cfd8e2;display:flex;align-items:center;justify-content:center;font-size:9px;flex:0 0 auto;color:#9aa9b8}
+.pstage.done{color:var(--green)}
+.pstage.done .d{background:var(--green);border-color:var(--green);color:#fff}
+.pstage.run{color:var(--brand);font-weight:600}
+.pstage.run .d{border-color:var(--brand);color:var(--brand);box-shadow:0 0 0 3px rgba(28,95,158,.12)}
+.pstage .t{flex:1}
+.pstage .s{font-family:Consolas,monospace;font-size:10px;color:var(--muted)}
+.plog{margin-top:10px;background:#0f2238;color:#b9d3e8;border-radius:3px;padding:9px 11px;
+  font:11px/1.7 Consolas,"Microsoft YaHei",monospace;height:104px;overflow:auto;white-space:pre-wrap}
+.prog-done{margin-top:10px;padding:9px 10px;background:var(--green-l);border-left:2px solid var(--green);
+  font-size:11.5px;color:#1f6b42;display:none;line-height:1.7}
+
+/* 规则 */
+.rule-wrap{padding:12px 14px}
+.tiny{font-size:10.5px}
+
+/* 底部状态栏 */
+.statusbar{height:23px;flex:0 0 auto;background:#f7f9fb;border-top:1px solid var(--line);
+  display:flex;align-items:center;gap:14px;padding:0 12px;font-size:10.5px;color:#8a99a8}
+.statusbar .r{margin-left:auto;display:flex;gap:12px}
+
+/* 提示 */
+.toast{position:fixed;left:50%;bottom:38px;transform:translateX(-50%);z-index:120;
+  background:#1f2d3d;color:#fff;font-size:12px;padding:8px 14px;border-radius:3px;
+  box-shadow:0 6px 20px rgba(0,0,0,.25);display:none;max-width:86vw;line-height:1.6}
+.toast.show{display:block}
+.loading{padding:36px;text-align:center;color:var(--muted);font-size:12px}
+
+.hidden{display:none!important}
+[hidden]{display:none!important}
+@media (max-width:1100px){
+  .sidebar{width:150px;flex-basis:150px}
+  .work{grid-template-columns:minmax(0,1fr) 330px}
+  .pb-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:820px){
+  .app{height:calc(100vh - 48px - 46px)}
+  .sidebar{position:fixed;left:0;right:0;bottom:0;width:auto;flex:none;height:46px;
+    flex-direction:row;border-right:0;border-top:1px solid var(--line);z-index:30}
+  .nav{display:flex;padding:0;width:100%}
+  .nav .grp,.side-foot{display:none}
+  .nav button{flex:1;height:46px;justify-content:center;border-left:0;border-top:2px solid transparent;font-size:11.5px;padding:0 4px}
+  .nav button.active{border-left:0;border-top-color:var(--brand)}
+  .nav .cnt{display:none}
+  .topbar{padding:0 10px}
+  .org b{font-size:13px}
+  .org span{display:none}
+  .top-right span:first-child{display:none}
+  .metrics .metric{min-width:104px;padding:8px 12px}
+  .work{grid-template-columns:1fr;grid-auto-rows:minmax(180px,auto);overflow:auto}
+  .pane{border-right:0;border-bottom:1px solid var(--line);max-height:none}
+  .pane-b{overflow:visible}
+  .patient-bar{padding:8px 10px 6px}
+  .pb-grid{grid-template-columns:1fr 1fr}
+  .actionbar{height:auto;padding:6px 10px;flex-wrap:wrap}
+  .actionbar .hint{display:none}
+  .toolbar{height:auto;padding:6px 10px;flex-wrap:wrap}
+  .search{width:130px}
+  .table-wrap{margin:8px 10px 12px}
+  table.case-grid{display:block;min-width:0}
+  .case-grid colgroup,.case-grid thead{display:none}
+  .case-grid tbody{display:block}
+  .case-grid tbody tr{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:10px 12px;border-bottom:1px solid var(--line2)}
+  .case-grid td{border:0;padding:0;height:auto;min-width:0;overflow:visible;white-space:normal}
+  .case-grid td:nth-child(1),.case-grid td:nth-child(4){display:none}
+  .case-grid td:nth-child(2){order:1;grid-column:1;font-weight:600}
+  .case-grid td:nth-child(6){order:2;grid-column:2;text-align:right}
+  .case-grid td:nth-child(3){order:3;grid-column:1;color:var(--muted);font-size:10.5px}
+  .case-grid td:nth-child(5){order:4;grid-column:1/-1;color:var(--muted);font-size:11px}
+  .case-grid td:nth-child(7){order:5;grid-column:1}
+  .case-grid td:nth-child(8){order:6;grid-column:2;text-align:right}
+  .case-grid td:nth-child(9){order:7;grid-column:1/-1;display:flex;gap:6px;justify-content:flex-end}
+  table.problem-grid{display:block;min-width:0}
+  .problem-grid colgroup,.problem-grid thead{display:none}
+  .problem-grid tbody{display:block}
+  .problem-grid tbody tr{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:10px 12px;border-bottom:1px solid var(--line2)}
+  .problem-grid td{border:0;padding:0;height:auto;min-width:0;overflow:visible}
+  .problem-grid td:nth-child(1){order:1;grid-column:1}
+  .problem-grid td:nth-child(5){order:2;grid-column:2;text-align:right}
+  .problem-grid td:nth-child(2){order:3;grid-column:1/-1}
+  .problem-grid td:nth-child(3){order:4;grid-column:1/-1}
+  .problem-grid td:nth-child(4){order:5;grid-column:1}
+  .problem-grid td:nth-child(6){order:6;grid-column:2;text-align:right}
+  .problem-grid .quote{-webkit-line-clamp:3}
+  #sbHint{display:none}
+  .statusbar{height:auto;min-height:23px;flex-wrap:wrap;padding:3px 10px}
+  .scorebar{padding:6px 10px}
+}
+</style>
+</head>
+<body class="medical-workbench">
+
+<header class="topbar platform-topbar">
+  <button class="sidebar-toggle" id="sidebarToggle" aria-label="展开或收起功能导航" aria-expanded="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+  <a class="platform-brand" href="/workbench?view=overview" aria-label="返回医疗智能体首页">
+    <span class="logo">医</span>
+    <span class="brand-copy"><b id="platformName">医案智控</b><small id="platformTitle">医疗智能体工作台</small></span>
+  </a>
+  <div class="top-right">
+    <span class="agent-online"><i></i><span id="agentOnline">智能体在线</span></span>
+    <span><i>当前账号</i> <span class="who" id="currentUser">临床医师</span></span>
+    <span><i>系统</i> <span class="who" id="sysVer">—</span></span>
+    <span id="clock"></span>
+  </div>
+</header>
+
+<div class="app" id="appShell">
+  <aside class="sidebar" id="platformSidebar">
+    <div class="agent-context">
+      <span class="agent-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1M18.4 5.6l-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg></span>
+      <span><b>医疗智能体</b><small id="agentRole" title="临床、病案与合同法务协作助手">临床 · 病案 · 合同审核</small></span>
+      <i class="online-dot" title="在线"></i>
+    </div>
+    <nav class="nav" id="platformNav" aria-label="医疗智能体功能模块">
+      <div class="grp">智能体</div>
+      <button class="active" data-nav="overview" data-module="overview">智能体首页</button>
+      <div class="grp">病历工作</div>
+      <button data-nav="intake" data-module="intake">病历接入</button>
+      <button data-nav="todo" data-module="record-qc">病历质控<span class="cnt" id="navTodo">0</span></button>
+      <button data-nav="records" data-module="records">整改记录<span class="cnt" id="navRecord">0</span></button>
+      <div class="grp">配置与帮助</div>
+      <button data-nav="rules" data-module="rules">质控规则</button>
+      <button data-nav="modules" data-module="quality-analytics">科室质量分析<span class="planned-label">规划中</span></button>
+      <button data-nav="help" data-module="help">使用说明</button>
+      <div class="grp">系统</div>
+      <button data-nav="settings" data-module="settings">系统设置</button>
+    </nav>
+    <div class="side-foot">
+      专业判断由人确认<br><span id="footScope">全部科室</span>
+    </div>
+  </aside>
+
+  <main class="main" id="mainWorkspace">
+    <header class="workspace-head" id="workspaceHead">
+      <div class="workspace-title">
+        <h1 id="workspaceTitle">智能体首页</h1>
+      </div>
+      <div class="workspace-actions" id="workspaceActions"></div>
+    </header>
+
+    <section class="view active" id="view-overview">
+      <div class="scroll overview-scroll" id="overviewContent"><div class="loading">正在汇总病历质控任务…</div></div>
+    </section>
+
+    <section class="view" id="view-intake">
+      <div class="scroll platform-page" id="intakeContent"><div class="loading">正在读取归集中的病历…</div></div>
+    </section>
+
+    <section class="view" id="view-modules">
+      <div class="scroll platform-page" id="moduleContent"><div class="loading">正在读取模块信息…</div></div>
+    </section>
+
+
+    <!-- 1. 病历清单：先选病历，再进入该份的问题与原文 -->
+    <section class="view active" id="view-todo">
+      <div class="metrics">
+        <div class="metric"><div class="k">病历任务</div><div class="v" id="mTotal">0<small>份</small></div></div>
+        <div class="metric"><div class="k">待整改</div><div class="v amber" id="mTodo">0<small>份</small></div></div>
+        <div class="metric"><div class="k">待复核问题</div><div class="v red" id="mPending">0<small>项</small></div></div>
+        <div class="metric"><div class="k">严重</div><div class="v red" id="mSevere">0<small>项</small></div></div>
+        <div class="metric"><div class="k">合格率（≥80分）</div><div class="v green" id="mRate">—</div></div>
+      </div>
+      <div class="toolbar">
+        <select class="ctl" id="fDept"><option value="">全部科室</option></select>
+        <input class="search" id="fSearch" placeholder="患者 / 住院号 / 病案号">
+        <span class="spacer"></span>
+        <button id="btnRefresh" class="hidden">刷新</button>
+      </div>
+      <div class="scroll">
+        <div class="table-wrap" id="caseWrap">
+          <table class="grid case-grid">
+            <colgroup>
+              <col style="width:48px"><col style="width:92px"><col style="width:108px"><col style="width:54px">
+              <col><col style="width:86px"><col style="width:96px"><col style="width:64px"><col style="width:200px">
+            </colgroup>
+            <thead>
+              <tr><th>序号</th><th>姓名</th><th>住院号</th><th>页数</th><th>科室</th>
+                <th>状态</th><th>得分</th><th>待复核</th><th>操作</th></tr>
+            </thead>
+            <tbody id="caseRows"><tr><td colspan="9" class="loading">加载中…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="statusbar">
+        <span id="sbTotal">共 0 份病历</span><span id="sbTodo">待复核 0 项</span>
+        <div class="r"><span id="sbHint">单击病历进入问题清单</span><span id="sbUpdated">—</span></div>
+      </div>
+    </section>
+
+    <!-- 2. 该病历的问题清单 -->
+    <section class="view" id="view-problems">
+      <div class="metrics">
+        <div class="metric"><div class="k">问题</div><div class="v" id="pAll">0<small>项</small></div></div>
+        <div class="metric"><div class="k">严重</div><div class="v red" id="pSevere">0<small>项</small></div></div>
+        <div class="metric"><div class="k">一般</div><div class="v amber" id="pGeneral">0<small>项</small></div></div>
+        <div class="metric"><div class="k">轻微</div><div class="v" id="pMinor">0<small>项</small></div></div>
+        <div class="metric"><div class="k">待复核</div><div class="v red" id="pPending">0<small>项</small></div></div>
+      </div>
+      <div class="toolbar">
+        <span class="prob-who" id="probWho"></span>
+        <button class="chip on" data-psev="all">全部 <span id="pcAll">0</span></button>
+        <button class="chip" data-psev="严重">严重 <span id="pcSevere">0</span></button>
+        <button class="chip" data-psev="一般">一般 <span id="pcGeneral">0</span></button>
+        <button class="chip" data-psev="轻微">轻微 <span id="pcMinor">0</span></button>
+        <button class="chip" data-psev="提示">提示 <span id="pcHint">0</span></button>
+      </div>
+      <div class="scroll">
+        <div class="table-wrap">
+          <table class="grid problem-grid">
+            <colgroup>
+              <col style="width:58px"><col style="width:250px"><col><col style="width:118px">
+              <col style="width:52px"><col style="width:72px">
+            </colgroup>
+            <thead>
+              <tr><th>程度</th><th>问题</th><th>简要说明</th><th>规则</th><th>页</th><th>操作</th></tr>
+            </thead>
+            <tbody id="probRows"><tr><td colspan="6" class="loading">加载中…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="statusbar">
+        <span id="probTotal">共 0 项问题</span><span id="probTodo">待复核 0 项</span>
+        <div class="r"><span>单击问题查看规则、原文与整改建议</span><span></span></div>
+      </div>
+    </section>
+
+    <!-- 3. 质控详情 -->
+    <section class="view" id="view-detail">
+      <div class="patient-bar">
+        <div class="pb-top">
+          <span class="name" id="pbName">—</span>
+          <span class="sex" id="pbSex"></span><span class="age" id="pbAge"></span>
+          <span class="no" id="pbNo"></span>
+          <span class="spacer"></span>
+          <span class="st todo" id="caseState">—</span>
+          <span class="score" id="caseScore">—</span>
+          <span class="tag gray" id="caseGrade">—</span>
+        </div>
+        <div class="pb-grid">
+          <div class="pb-item"><span class="k">科室</span><span class="v" id="pbDept">—</span></div>
+          <div class="pb-item"><span class="k">病案号</span><span class="v" id="pbRecord">—</span></div>
+          <div class="pb-item"><span class="k">病历页数</span><span class="v" id="pbPages">—</span></div>
+          <div class="pb-item"><span class="k">质控模式</span><span class="v" id="pbMode">—</span></div>
+          <div class="pb-item"><span class="k">入院时间</span><span class="v" id="pbAdmit">—</span></div>
+          <div class="pb-item"><span class="k">出院时间</span><span class="v warn" id="pbDischarge">—</span></div>
+          <div class="pb-item"><span class="k">质控时间</span><span class="v" id="pbQcTime">—</span></div>
+          <div class="pb-item"><span class="k">数据来源</span><span class="v" id="pbSource">—</span></div>
+        </div>
+      </div>
+
+      <div class="work">
+        <div class="pane">
+          <div class="pane-h">病历原文<span id="pageLabel">—</span></div>
+          <div class="text-tools">
+            <button class="sm" onclick="prevPage()">上一页</button>
+            <button class="sm" onclick="nextPage()">下一页</button>
+            <button class="sm" onclick="toggleScan()" id="btnScan">看扫描件</button>
+            <span style="font-size:10.5px;color:var(--muted)">缩放</span>
+            <button class="sm" onclick="zoom(-1)">－</button>
+            <button class="sm" onclick="zoom(1)">＋</button>
+            <span class="spacer" style="flex:1"></span>
+            <span style="font-size:10.5px;color:var(--muted)">文字为 OCR 结果，仅用于定位核对</span>
+          </div>
+          <div class="pane-b" id="textBody">
+            <div class="text-body" id="textInner"><div class="loading">加载中…</div></div>
+          </div>
+        </div>
+
+        <div class="pane">
+          <div class="pane-h">缺陷与整改<span id="defCount">—</span></div>
+          <div class="def-tools">
+            <button class="chip on" data-sev="">全部</button>
+            <button class="chip" data-sev="严重">严重</button>
+            <button class="chip" data-sev="一般">一般</button>
+            <button class="chip" data-sev="轻微">轻微</button>
+            <button class="chip" data-sev="提示">提示</button>
+          </div>
+          <div class="pane-b" id="defList"><div class="empty">加载中…</div></div>
+        </div>
+      </div>
+
+      <div class="scorebar">
+        <span class="lbl">本次得分</span><span class="big" id="sbScore">—</span>
+        <span class="lbl">等级</span><span class="grade-word" id="sbGrade">—</span>
+        <span class="lbl">扣分</span><span id="sbDed" style="font-family:Consolas,monospace;color:var(--red)">—</span>
+        <div class="bar"><i id="sbBar" style="width:0"></i></div>
+        <span class="s" id="sbReview">—</span>
+      </div>
+
+      <div class="actionbar">
+        <button onclick="backToProblems()">返回问题清单</button>
+        <button onclick="openReport()">查看质控报告</button>
+        <span class="spacer"></span>
+        <span class="hint">
+          <kbd>J</kbd><kbd>K</kbd> 切换缺陷　<kbd>Enter</kbd> 定位　<kbd>1</kbd> 转整改　<kbd>2</kbd> 误报
+        </span>
+        <button class="primary" onclick="submitReview()">提交复核</button>
+      </div>
+    </section>
+
+    <!-- 3. 整改记录 -->
+    <section class="view" id="view-records">
+      <div class="toolbar">
+        <select class="ctl" id="rStatus">
+          <option value="">全部处理</option>
+          <option value="confirmed">已确认缺陷</option>
+          <option value="rejected">已标误报</option>
+        </select>
+        <span class="spacer"></span>
+        <button id="btnExportRecords" class="hidden">导出 CSV</button>
+      </div>
+      <div class="scroll">
+        <div class="table-wrap">
+          <table class="grid">
+            <colgroup><col style="width:60px"><col style="width:96px"><col style="width:96px"><col style="width:110px">
+              <col style="width:170px"><col style="width:62px"><col style="width:92px"><col style="width:150px"><col></colgroup>
+            <thead><tr><th>序号</th><th>姓名</th><th>规则编号</th><th>程度</th><th>缺陷内容</th>
+              <th>扣分</th><th>处理</th><th>处理时间</th><th>复核人</th></tr></thead>
+            <tbody id="recordRows"><tr><td colspan="9" class="loading">加载中…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="statusbar"><span id="sbRecords">共 0 条</span><div class="r"><span>仅显示已复核的缺陷</span></div></div>
+    </section>
+
+    <!-- 4. 规则制定 -->
+    <section class="view" id="view-rules">
+      <div class="scroll platform-page" id="rulesContent"><div class="loading">正在加载规则制定…</div></div>
+    </section>
+
+    <!-- 5. 系统设置：模型接入 Key、连接测试与部署信息 -->
+    <section class="view" id="view-settings">
+      <div class="scroll platform-page">
+        <div class="settings-layout">
+          <form class="panel settings-card" id="settingsForm" autocomplete="off">
+            <div class="panel-head"><h3>模型接入</h3><span id="settingsKeyState" class="settings-state">读取中…</span></div>
+            <p class="settings-lead">用于病历内涵质控和合同“规则+模型”审核。Key 只保存在本机 <code>data/settings.json</code>，不会上传。</p>
+            <div class="settings-presets" aria-label="常用模型服务预设">
+              <button type="button" class="btn sm" data-preset="bailian">阿里云百炼</button>
+              <button type="button" class="btn sm" data-preset="vllm">本地 vLLM</button>
+              <button type="button" class="btn sm" data-preset="ollama">本地 Ollama</button>
+            </div>
+            <label class="settings-field"><span>接口地址 Base URL</span>
+              <input id="setBaseUrl" type="text" spellcheck="false" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1">
+            </label>
+            <div class="settings-grid">
+              <label class="settings-field"><span>模型名称</span>
+                <input id="setModel" type="text" spellcheck="false" placeholder="qwen3.6-27b">
+              </label>
+              <label class="settings-field"><span>API Key</span>
+                <input id="setKey" type="password" spellcheck="false" placeholder="留空表示保留现有 Key">
+              </label>
+            </div>
+            <div class="settings-grid settings-grid-3">
+              <label class="settings-field"><span>超时（秒）</span><input id="setTimeout" type="number" min="10" max="600" step="10"></label>
+              <label class="settings-field"><span>重试次数</span><input id="setRetries" type="number" min="0" max="10" step="1"></label>
+              <label class="settings-field"><span>温度</span><input id="setTemp" type="number" min="0" max="2" step="0.1"></label>
+            </div>
+            <div class="settings-result" id="settingsTestResult" role="status"></div>
+            <div class="settings-actions">
+              <button class="btn primary" type="submit" id="saveSettingsBtn">保存配置</button>
+              <button class="btn" type="button" id="testSettingsBtn">测试连接</button>
+              <button class="btn danger" type="button" id="clearKeyBtn">清除 Key</button>
+              <span class="settings-hint">保存后立即生效；测试连接会发送一次最小请求。</span>
+            </div>
+          </form>
+          <aside class="panel settings-card">
+            <div class="panel-head"><h3>本地部署信息</h3></div>
+            <dl class="settings-kv" id="settingsSysInfo"><div class="loading">读取中…</div></dl>
+            <div class="settings-tip">
+              <b>内网部署提示</b>
+              <p>医院内网无法访问公网模型时，把 Base URL 指向院内模型网关（vLLM / Ollama / 一体机），模型名以网关实际提供的为准。未配置 Key 时，病历质控会自动跳过内涵质控，合同审核可使用“仅规则”。</p>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. 使用说明 -->
+    <section class="view" id="view-help">
+      <div class="scroll" style="padding:14px">
+        <div class="card" style="background:#fff;border:1px solid var(--line);padding:18px 20px;max-width:860px">
+          <h3 style="margin:0 0 10px;font-size:14px">医疗智能体使用说明</h3>
+          <p style="line-height:1.9;color:var(--ink2)">
+            1. 「智能体首页」汇总待整改、质控中、已通过和近期任务，可快速进入各功能模块。<br>
+            2. 「病历接入」按就诊号归集多份病历文书，支持续接、去重和完整性检查；也可选择仅归集，稍后再质控。<br>
+            3. 「病历质控」显示已接入病历及质控状态；点任一行进入该病例的问题清单，点某条问题进入详情：左侧为病历原文并高亮证据，右侧为该条缺陷的规则、依据与整改建议。<br>
+            4. 缺陷详情可定位原文并高亮证据；每条缺陷可「转整改」或标记「误报」。签名类缺陷仅提示人工核对，不自动扣分。<br>
+            5. 评分口径为院内 2021 版评分表，100 分制：甲级 ≥90 分，乙级 80～89.9 分，丙级 &lt;80 分；单项否决合并扣 10 分且不得评为甲级。<br>
+            6. 「查看质控报告」可打开完整报告，按 A4 打印归档。智能体输出用于证据定位和风险提示，诊断、编码、治疗与归档须由专业人员确认。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <div class="statusbar">
+      <span id="sbLeft">就绪</span>
+      <div class="r"><span>院内网 · 病历质控</span><span id="sbClock">—</span></div>
+    </div>
+  </main>
+</div>
+
+<!-- 接入病历 -->
+<div class="modal-mask" id="uploadMask">
+  <div class="modal">
+    <div class="modal-h">接入病历<button class="x" onclick="closeUpload()">×</button></div>
+    <div class="modal-b">
+      <div class="intake-sec">本次就诊</div>
+      <div class="form-row"><label>就诊号</label>
+        <input class="ctl" id="inVisitNo" placeholder="住院号 / 门诊号，同一就诊号下归集全部文书">
+      </div>
+      <div class="form-row"><label>就诊类型</label>
+        <select class="ctl" id="inVisitType">
+          <option value="inpatient">住院</option>
+          <option value="outpatient">门诊</option>
+          <option value="emergency">急诊</option>
+        </select>
+      </div>
+      <div class="form-row"><label>患者姓名</label>
+        <input class="ctl" id="inPatient" placeholder="可留空，质控时从病历提取">
+      </div>
+      <div class="form-row"><label>科室</label>
+        <input class="ctl" id="inDept" placeholder="可留空">
+      </div>
+      <div class="intake-sec">本次文书</div>
+      <div class="form-row"><label>文书来源</label>
+        <select class="ctl" id="inSource">
+          <option value="">手工录入</option>
+          <option value="emr">电子病历 EMR</option>
+          <option value="his">HIS</option>
+          <option value="lis">检验 LIS</option>
+          <option value="pacs">检查 PACS</option>
+          <option value="nursing">护理系统</option>
+          <option value="scan">扫描补录</option>
+          <option value="other">其他</option>
+        </select>
+      </div>
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('upInput').click()">
+        <b>拖拽病历文件到此处，或点击选择</b>
+        <span>支持 PDF、DOCX、JPG / PNG 扫描件、TXT；同一就诊的文书可一次全部选择</span>
+        <input type="file" id="upInput" class="hidden" multiple
+               accept=".pdf,.docx,.png,.jpg,.jpeg,.bmp,.webp,.tif,.tiff,.txt,.md"
+               onclick="event.stopPropagation()" onchange="addFiles(this.files)">
+      </div>
+      <div class="filelist" id="fileList"><div class="file-empty">尚未选择文件</div></div>
+      <div class="form-row"><label>质控模式</label>
+        <select class="ctl" id="upMode">
+          <option value="standard">标准（规则 + 内涵）</option>
+          <option value="fast">快速（仅规则）</option>
+        </select>
+      </div>
+      <div class="note">文书归入同一次就诊，按文书顺序合并为连续页面；重复文件自动识别。可先归集、稍后补齐再质控。</div>
+    </div>
+    <div class="modal-f">
+      <button onclick="closeUpload()">取消</button>
+      <button id="upCollect" disabled onclick="startUpload(false)">仅归集</button>
+      <button class="primary" id="upStart" disabled onclick="startUpload(true)">归集并质控</button>
+    </div>
+  </div>
+</div>
+
+<!-- 质控进度 -->
+<div class="modal-mask" id="progressMask">
+  <div class="modal" style="width:520px">
+    <div class="modal-h">质控进度<button class="x" onclick="closeProgress()">×</button></div>
+    <div class="modal-b">
+      <div class="prog-head"><span id="progCase">—</span><span class="pct" id="progPct">0%</span></div>
+      <div class="prog-bar"><i id="progBar"></i></div>
+      <div id="progStages"></div>
+      <div class="plog" id="progLog">等待开始…</div>
+      <div class="prog-done" id="progDone">质控已完成，可进入「我的待办」查看缺陷与整改。</div>
+    </div>
+    <div class="modal-f"><button onclick="closeProgress()">关闭</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ 基础 ============ */
+function $(s){ return document.querySelector(s); }
+function $$(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); }
+function byId(id){ return document.getElementById(id); }
+function esc(s){
+  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function pad(n){ return String(n).padStart(2,'0'); }
+function fmtTime(t){
+  if (!t) return '—';
+  if (typeof t === 'string') return t.replace('T',' ').slice(0,16);
+  return '—';
+}
+function fmtSize(n){
+  if (n == null) return '';
+  if (n > 1048576) return (n/1048576).toFixed(1) + ' MB';
+  if (n > 1024) return Math.round(n/1024) + ' KB';
+  return n + ' B';
+}
+function toast(msg){
+  var t = byId('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._tm);
+  t._tm = setTimeout(function(){ t.classList.remove('show'); }, 3200);
+}
+function setStatus(t){ byId('sbLeft').textContent = t || ''; }
+
+async function api(path, opts){
+  var r = await fetch(path, opts || {});
+  var body = null;
+  try { body = await r.json(); } catch(e) { body = null; }
+  if (!r.ok) {
+    var d = body && body.detail;
+    if (Array.isArray(d)) d = d.map(function(x){ return x.msg || ''; }).join('；');
+    throw new Error(d || ('请求失败 ' + r.status));
+  }
+  return body;
+}
+
+/* ============ 状态 ============ */
+var S = {
+  cases: [], q: '', dept: '', probSev: 'all',
+  sel: null, c: null, run: null, result: null, findings: [],
+  pages: [], docs: [], curPage: 1, zoom: 0, scan: false,
+  defSev: '', curDef: 0,
+  results: {},          // rid -> result（用于指标与整改记录）
+  timer: null, progCid: null, progTimer: null, intakeCid: ''
+};
+
+/* ============ 病例状态 ============ */
+function caseState(c){
+  var lr = c.latest_run || {};
+  if (c.visit_status === 'archived') return {key:'archived', text:'已归档', cls:'ok'};
+  if (lr.status === 'running') return {key:'doing', text:'质控中', cls:'doing'};
+  if (lr.status === 'done') {
+    if (c._pending === 0) return {key:'done', text:'已通过', cls:'ok'};
+    return {key:'todo', text:'待整改', cls:'todo'};
+  }
+  if (lr.status === 'failed') return {key:'ready', text:'质控失败', cls:'arch'};
+  if (!c.page_count && c.intake_status === 'collecting') {
+    return {key:'collecting', text:'归集中', cls:'arch'};
+  }
+  return {key:'ready', text:'待质控', cls:'arch'};
+}
+function gradeTag(g){
+  var cls = g === '甲级' ? 'green' : (g === '乙级' ? 'amber' : (g === '丙级' ? 'red' : 'gray'));
+  return '<span class="tag ' + cls + '">' + esc(g || '—') + '</span>';
+}
+function scoreColor(g){
+  return g === '甲级' ? 'var(--green)' : (g === '乙级' ? 'var(--amber)' : (g === '丙级' ? 'var(--red)' : 'var(--muted)'));
+}
+
+/* ============ 病例列表 ============ */
+async function loadCases(silent){
+  if (!silent) {
+    byId('caseRows').innerHTML = '<tr><td colspan="9" class="loading">加载中…</td></tr>';
+  }
+  try {
+    var data = await api('/api/cases');
+    S.cases = data.cases || [];
+    await enrich();
+    renderCases();
+    fillDept();
+    if (window.platformAfterCases) window.platformAfterCases();
+    byId('sbUpdated').textContent = '更新于 ' + nowStr().slice(11);
+    setStatus('已加载 ' + S.cases.length + ' 份病例');
+  } catch(e) {
+    byId('caseRows').innerHTML = '<tr><td colspan="9" class="empty">加载失败：' + esc(e.message) + '</td></tr>';
+    if (window.platformAfterCasesError) window.platformAfterCasesError(e);
+    toast('加载病例失败：' + e.message);
+  }
+}
+
+/* 拉取每份已完成病例的得分与待复核数（用于指标与筛选） */
+async function enrich(){
+  var targets = S.cases.filter(function(c){
+    return c.latest_run && c.latest_run.status === 'done';
+  }).slice(0, 30);
+  await Promise.all(targets.map(async function(c){
+    var rid = c.latest_run.id;
+    try {
+      var res = S.results[rid] || (S.results[rid] = await api('/api/runs/' + rid + '/result'));
+      c._score = res.score;
+      c._grade = res.grade;
+      c._pending = (res.review && res.review.pending) || 0;
+      c._findings = res.findings || [];
+      c._result = res;
+    } catch(e) { c._pending = 1; c._findings = c._findings || []; }
+  }));
+}
+
+function fillDept(){
+  var sel = byId('fDept');
+  var cur = sel.value;
+  var depts = [];
+  S.cases.forEach(function(c){ if (c.dept && depts.indexOf(c.dept) < 0) depts.push(c.dept); });
+  sel.innerHTML = '<option value="">全部科室</option>' + depts.map(function(d){
+    return '<option value="' + esc(d) + '">' + esc(d) + '</option>';
+  }).join('');
+  sel.value = depts.indexOf(cur) >= 0 ? cur : '';
+  if (depts.length === 1) byId('footScope').textContent = depts[0];
+}
+
+function filteredCases(){
+  var q = S.q.toLowerCase();
+  return S.cases.filter(function(c){
+    if (S.dept && c.dept !== S.dept) return false;
+    if (q) {
+      var hay = [c.patient_name, c.visit_no, c.record_no, c.id, (c.meta || {}).filename].join(' ').toLowerCase();
+      if (hay.indexOf(q) < 0) return false;
+    }
+    return true;
+  });
+}
+
+/* 该病历的问题清单 */
+function problemBucket(f){
+  if (f.origin === 'insurance') return '提示';
+  if (f.severity === '严重' || f.severity === '一般' || f.severity === '轻微') return f.severity;
+  return '轻微';
+}
+function sevRank(bucket){
+  var order = {严重: 0, 一般: 1, 轻微: 2, 提示: 3};
+  return order[bucket] == null ? 9 : order[bucket];
+}
+async function ensureCaseFindings(c){
+  if (c._findings) return;
+  var lr = c.latest_run || {};
+  if (lr.status !== 'done') { c._findings = []; return; }
+  try {
+    var res = S.results[lr.id] || (S.results[lr.id] = await api('/api/runs/' + lr.id + '/result'));
+    c._score = res.score;
+    c._grade = res.grade;
+    c._pending = (res.review && res.review.pending) || 0;
+    c._findings = res.findings || [];
+    c._result = res;
+  } catch(e) { c._findings = []; }
+}
+async function showProblems(cid){
+  var c = S.cases.filter(function(x){ return x.id === cid; })[0];
+  if (!c) return;
+  S.sel = cid;
+  S.probSev = 'all';
+  await ensureCaseFindings(c);
+  showView('problems');
+  renderProblems();
+  setStatus('问题清单 · ' + (c.patient_name || cid));
+}
+function probRowHtml(x){
+  var f = x.f;
+  var pending = !f.review_status || f.review_status === 'pending';
+  var state = pending ? '待复核' : (f.review_status === 'confirmed' ? '已转整改' : '已标误报');
+  var ded = Number(f.deduction);
+  return '<tr data-case="' + esc(S.sel) + '" data-finding="' + esc(f.id) + '">' +
+    '<td><span class="tag ' + sevTag(f.severity) + '">' + esc(x.bucket) + '</span></td>' +
+    '<td class="df-cell"><b>' + esc(f.title || '') + '</b><small>' + esc(state) + (ded ? ' · 扣 ' + fmtNum(ded) + ' 分' : '') + '</small></td>' +
+    '<td><div class="quote' + (f.evidence ? '' : ' none') + '">' + esc(f.evidence || '规则未提供原文摘录') + '</div></td>' +
+    '<td class="rule" title="' + esc(f.source || '') + '">' + esc(f.rule_id || '—') + '</td>' +
+    '<td class="page">' + esc(findingPages(f).join('、') || '—') + '</td>' +
+    '<td><button class="primary sm" data-open-finding="' + esc(f.id) + '">查看</button></td></tr>';
+}
+function renderProblems(){
+  var c = S.cases.filter(function(x){ return x.id === S.sel; })[0];
+  if (!c) return;
+  var rows = (c._findings || []).map(function(f){ return {f: f, bucket: problemBucket(f)}; });
+  var counts = {严重: 0, 一般: 0, 轻微: 0, 提示: 0};
+  var pending = 0;
+  rows.forEach(function(x){
+    counts[x.bucket] += 1;
+    if (!x.f.review_status || x.f.review_status === 'pending') pending++;
+  });
+  byId('probWho').innerHTML = esc(c.patient_name || '未命名病历') +
+    '<small>' + esc([c.visit_no || c.record_no, c.dept].filter(Boolean).join(' · ')) + '</small>';
+  byId('pAll').innerHTML = rows.length + '<small>项</small>';
+  byId('pSevere').innerHTML = counts.严重 + '<small>项</small>';
+  byId('pGeneral').innerHTML = counts.一般 + '<small>项</small>';
+  byId('pMinor').innerHTML = counts.轻微 + '<small>项</small>';
+  byId('pPending').innerHTML = pending + '<small>项</small>';
+  byId('pcAll').textContent = rows.length;
+  byId('pcSevere').textContent = counts.严重;
+  byId('pcGeneral').textContent = counts.一般;
+  byId('pcMinor').textContent = counts.轻微;
+  byId('pcHint').textContent = counts.提示;
+  var list = rows.filter(function(x){ return S.probSev === 'all' || x.bucket === S.probSev; });
+  list.sort(function(a, b){
+    var ra = sevRank(a.bucket), rb = sevRank(b.bucket);
+    if (ra !== rb) return ra - rb;
+    var pa = !a.f.review_status || a.f.review_status === 'pending' ? 0 : 1;
+    var pb = !b.f.review_status || b.f.review_status === 'pending' ? 0 : 1;
+    return pa - pb;
+  });
+  byId('probRows').innerHTML = list.length
+    ? list.map(probRowHtml).join('')
+    : '<tr><td colspan="6" class="empty">' + (rows.length ? '该程度下无问题' : '本病例未发现缺陷') + '</td></tr>';
+  byId('probTotal').textContent = '共 ' + rows.length + ' 项问题';
+  byId('probTodo').textContent = '待复核 ' + pending + ' 项';
+}
+function openCaseEntry(cid){
+  var c = S.cases.filter(function(x){ return x.id === cid; })[0];
+  if (!c) return;
+  var lr = c.latest_run || {};
+  if (lr.status === 'done') { showProblems(cid); return; }
+  if (lr.status === 'running') { openProgress(cid); return; }
+  var k = caseState(c).key;
+  if (k === 'collecting') { openUpload(cid); return; }
+  if (k === 'ready') { startRun(cid); return; }
+  openCase(cid);
+}
+
+function rowHtml(c, i){
+  var st = caseState(c);
+  var score = (c._score == null)
+    ? '<span class="score" style="color:var(--muted)">—</span>'
+    : '<span class="score" style="color:' + scoreColor(c._grade) + '">' + c._score + '</span> ' + gradeTag(c._grade);
+  var ops;
+  if (st.key === 'doing') ops = '<button class="sm" data-act="progress" data-id="' + c.id + '">查看进度</button>';
+  else if (st.key === 'collecting') ops = '<button class="primary sm" data-act="intake" data-id="' + c.id + '">继续接入</button>';
+  else if (st.key === 'ready') ops = '<button class="primary sm" data-act="run" data-id="' + c.id + '">开始质控</button>';
+  else ops = '<button class="primary sm" data-act="edit" data-id="' + c.id + '">整改</button>' +
+             '<button class="sm" data-act="report" data-id="' + c.id + '">报告</button>';
+  if (c.visit_status === 'archived') {
+    ops = '<button class="sm" data-act="report" data-id="' + c.id + '">报告</button>';
+  } else if (c.latest_run && c.latest_run.status === 'done') {
+    ops += '<button class="sm" data-act="archive" data-id="' + c.id + '">归档</button>';
+  }
+  var done = c.latest_run && c.latest_run.status === 'done';
+  var pd = done ? (c._pending || 0) : '—';
+  return '<tr data-case="' + c.id + '" class="' + (c.id === S.sel ? 'sel' : '') + '">' +
+    '<td class="num">' + (i + 1) + '</td>' +
+    '<td>' + esc(c.patient_name || '—') + '</td>' +
+    '<td class="num">' + esc(c.visit_no || c.record_no || c.id.slice(-8)) + '</td>' +
+    '<td class="num">' + (c.page_count || '—') + '</td>' +
+    '<td title="' + esc(c.dept || '') + '">' + esc(c.dept || '—') + '</td>' +
+    '<td><span class="st ' + st.cls + '">' + st.text + '</span></td>' +
+    '<td>' + score + '</td>' +
+    '<td class="num' + (done && c._pending ? ' pd' : '') + '">' + pd + '</td>' +
+    '<td class="ops">' + ops + '</td></tr>';
+}
+
+function renderCases(){
+  var cases = filteredCases();
+  byId('caseRows').innerHTML = cases.length
+    ? cases.map(rowHtml).join('')
+    : '<tr><td colspan="9" class="empty">没有符合条件的病历</td></tr>';
+  byId('sbTotal').textContent = '共 ' + cases.length + ' 份病历';
+  updateMetrics();
+}
+
+function updateMetrics(){
+  var pending = 0, severe = 0, todo = 0, scored = 0, pass = 0;
+  S.cases.forEach(function(c){
+    if (c.latest_run && c.latest_run.status === 'done') {
+      pending += c._pending || 0;
+      (c._findings || []).forEach(function(f){ if (f.severity === '严重') severe++; });
+      if (c._score != null) { scored++; if (Number(c._score) >= 80) pass++; }
+    }
+    if (caseState(c).key === 'todo') todo++;
+  });
+  byId('mTotal').innerHTML = S.cases.length + '<small>份</small>';
+  byId('mTodo').innerHTML = todo + '<small>份</small>';
+  byId('mPending').innerHTML = pending + '<small>项</small>';
+  byId('mSevere').innerHTML = severe + '<small>项</small>';
+  byId('mRate').innerHTML = scored ? Math.round(pass / scored * 100) + '<small>%</small>' : '—';
+  byId('sbTodo').textContent = '待复核 ' + pending + ' 项';
+  var navTodo = byId('navTodo');
+  var navRecord = byId('navRecord');
+  if (navTodo) navTodo.textContent = pending;
+  // 整改记录计数 = 已复核缺陷数
+  var reviewed = 0;
+  Object.keys(S.results).forEach(function(rid){
+    (S.results[rid].findings || []).forEach(function(f){
+      if (f.review_status && f.review_status !== 'pending') reviewed++;
+    });
+  });
+  if (navRecord) navRecord.textContent = reviewed;
+}
+
+function nowStr(){
+  var d = new Date();
+  return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) + ' ' +
+         pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+
+/* ============ 详情 ============ */
+async function openCase(cid, fid){
+  S.sel = cid;
+  var c = S.cases.filter(function(x){ return x.id === cid; })[0];
+  if (!c) return;
+  if (c.latest_run && c.latest_run.status === 'running') { openProgress(cid); return; }
+  showView('detail');
+  byId('textInner').innerHTML = '<div class="loading">加载中…</div>';
+  byId('defList').innerHTML = '<div class="empty">加载中…</div>';
+  try {
+    var cdetail = await api('/api/cases/' + cid);
+    c = Object.assign(c, cdetail);
+    S.c = c;
+    var lr = c.latest_run || {};
+    S.run = lr;
+    S.findings = [];
+    S.result = null;
+    if (lr.status === 'done') {
+      S.result = S.results[lr.id] || (S.results[lr.id] = await api('/api/runs/' + lr.id + '/result'));
+      S.findings = S.result.findings || [];
+    }
+    var pidx = await api('/api/cases/' + cid + '/pages');
+    S.docs = pidx.documents || [];
+    S.totalPages = pidx.total || c.page_count || 0;
+    S.curPage = 1; S.zoom = 0; S.scan = false; S.defSev = ''; S.curDef = 0;
+    S.multi = []; S.focusId = '';
+    renderPatient();
+    renderDefects();
+    if (S.totalPages) await gotoPage(1);
+    else {
+      byId('pageLabel').textContent = '尚未解析';
+      byId('textInner').innerHTML = '<div class="empty">文书已归集，提交质控后生成病历原文</div>';
+    }
+    if (fid) locateDefect(fid);
+    setStatus('质控详情 · ' + (c.patient_name || cid));
+  } catch(e) {
+    toast('打开病例失败：' + e.message);
+    byId('defList').innerHTML = '<div class="empty">加载失败：' + esc(e.message) + '</div>';
+  }
+}
+
+function renderPatient(){
+  var c = S.c, r = S.result || {}, p = r.patient || {};
+  var st = caseState(c);
+  byId('pbName').textContent = p.name || c.patient_name || '—';
+  byId('pbSex').textContent = p.sex || '';
+  byId('pbAge').textContent = p.age ? p.age + ' 岁' : '';
+  var rid = (c.latest_run || {}).id;
+  byId('pbNo').textContent = '住院号 ' + (c.visit_no || c.record_no || c.id.slice(-8)) +
+    ((p.record_no || c.record_no) ? ' · 病案号 ' + (p.record_no || c.record_no) : '');
+  byId('pbDept').textContent = c.dept || p.dept || '—';
+  byId('pbRecord').textContent = p.record_no || c.record_no || '—';
+  byId('pbPages').textContent = (c.page_count || S.totalPages || '—') + ' 页';
+  var mode = (c.latest_run || {}).mode;
+  byId('pbMode').textContent = mode === 'fast' ? '快速' : (mode === 'standard' ? '标准' : '—');
+  byId('pbAdmit').textContent = fmtTime(r.admission_time);
+  byId('pbDischarge').textContent = fmtTime(r.discharge_time);
+  byId('pbQcTime').textContent = fmtTime((c.latest_run || {}).finished_at);
+  var src = c.source === 'upload' ? '扫码件上传' : (c.source === 'demo' ? '演示病例' : (c.source === 'paste' ? '粘贴文本' : '接入'));
+  if (c.meta && c.meta.filename) src += ' · ' + c.meta.filename;
+  byId('pbSource').textContent = src;
+
+  var state = byId('caseState');
+  state.className = 'st ' + st.cls;
+  state.textContent = st.text;
+  var sc = r.score;
+  byId('caseScore').textContent = sc == null ? '—' : sc;
+  byId('caseScore').style.color = sc == null ? 'var(--muted)' : scoreColor(r.grade);
+  var gd = byId('caseGrade');
+  gd.textContent = r.grade || '—';
+  gd.className = 'tag ' + (r.grade === '甲级' ? 'green' : (r.grade === '乙级' ? 'amber' : (r.grade === '丙级' ? 'red' : 'gray')));
+
+  byId('sbScore').textContent = sc == null ? '—' : sc;
+  byId('sbGrade').textContent = r.grade || '—';
+  byId('sbGrade').style.color = sc == null ? 'var(--muted)' : scoreColor(r.grade);
+  byId('sbDed').textContent = r.deduction_total == null ? '—' : ('-' + r.deduction_total);
+  byId('sbBar').style.width = (sc == null ? 0 : Math.max(0, Math.min(100, sc))) + '%';
+  renderReviewBar();
+}
+
+function renderReviewBar(){
+  var total = S.findings.length;
+  var done = S.findings.filter(function(f){ return f.review_status && f.review_status !== 'pending'; }).length;
+  var veto = (S.result && S.result.veto) ? S.result.veto : null;
+  var vetoCount = veto ? (Number(veto.count) || 0) : 0;
+  var vetoTxt = !veto ? '—' : (vetoCount ? '有（' + vetoCount + ' 项）' : '无');
+  byId('sbReview').textContent = '单项否决：' + vetoTxt + '　|　已复核 ' + done + '/' + total;
+  var active = S.findings.filter(function(f){
+    return f.review_status !== 'rejected' && f.origin !== 'insurance';
+  });
+  var ded = (S.result && S.result.deduction_total != null)
+    ? Number(S.result.deduction_total)
+    : active.reduce(function(a,f){ return a + (Number(f.deduction)||0); }, 0);
+  byId('defCount').textContent = total
+    ? (active.length + ' 条 · 扣 ' + fmtNum(Math.round(ded * 10) / 10) + ' 分')
+    : '无缺陷';
+  byId('defCount').title = '扣分按评分项目封顶后计入总分';
+}
+
+function fmtNum(n){
+  return Number.isInteger(n) ? String(n) : String(Math.round(n*10)/10);
+}
+
+function currentDocForPage(no){
+  for (var i = 0; i < S.docs.length; i++) {
+    if ((S.docs[i].pages || []).indexOf(Number(no)) >= 0) return S.docs[i];
+  }
+  return null;
+}
+
+var pageSeq = 0;
+async function gotoPages(list, focusId){
+  list = list.filter(function(x){ return x; }).map(Number);
+  if (!list.length) list = [1];
+  S.multi = list;
+  S.curPage = list[0];
+  var total = S.totalPages || 0;
+  var multi = list.length > 1;
+  var doc = currentDocForPage(list[0]);
+  byId('pageLabel').textContent = '第 ' + list.join('、') + ' 页 / 共 ' + (total || '?') + ' 页' +
+    (doc ? ' · ' + doc.name : '') + (multi ? ' · 关联页' : '');
+  if (S.scan) {
+    byId('textInner').innerHTML = list.map(function(no){
+      return '<div style="padding:6px 0;text-align:center">' +
+        '<img src="/api/cases/' + S.c.id + '/page-image/' + no + '" alt="第 ' + no + ' 页扫描件" ' +
+        'onerror="this.parentNode.innerHTML=\'<div class=&quot;empty&quot;>该病例未保留原始扫描页，仅提供 OCR 文本</div>\'" ' +
+        'style="max-width:100%;border:1px solid var(--line);background:#fff"></div>';
+    }).join('');
+    return;
+  }
+  var seq = ++pageSeq;
+  var inner = byId('textInner');
+  inner.innerHTML = '<div class="loading">读取第 ' + list.join('、') + ' 页…</div>';
+  var html = '';
+  for (var i = 0; i < list.length; i++) {
+    var no = list[i];
+    var pdoc = currentDocForPage(no);
+    try {
+      var d = await api('/api/cases/' + S.c.id + '/pages/' + no);
+      if (seq !== pageSeq) return;
+      html += '<div class="page" data-page="' + no + '">' +
+        '<div class="page-h"><span>第 ' + no + ' 页' + (pdoc ? ' · ' + esc(pdoc.name) : '') + (multi ? ' · 关联页' : '') + '</span><span>' + esc(S.c.patient_name || '') + '</span></div>' +
+        highlightText(esc(d.text || ''), no, focusId || '') + '</div>';
+    } catch(e) {
+      html += '<div class="empty">第 ' + no + ' 页无文本：' + esc(e.message) + '</div>';
+    }
+  }
+  if (seq !== pageSeq) return;
+  inner.innerHTML = html;
+  applyZoom();
+}
+async function gotoPage(no){
+  no = Math.max(1, Math.min(S.totalPages || 1, no));
+  S.focusId = '';
+  await gotoPages([no], '');
+}
+
+/* 缺陷涉及的页码：主页码 + 证据中“第N页记载/显示”等引用 */
+function findingPages(f){
+  var pages = [];
+  var main = Number(f && f.page);
+  if (main) pages.push(main);
+  var ev = String((f && f.evidence) || '');
+  var re = /第\s*(\d+)\s*页\s*(?:记载|记录|显示|载明|描述|提示|中)/g, m;
+  while ((m = re.exec(ev))) {
+    var n = Number(m[1]);
+    if (n && pages.indexOf(n) < 0) pages.push(n);
+  }
+  pages.sort(function(a,b){ return a - b; });
+  return pages;
+}
+
+function evidenceNeedles(ev){
+  var out = [];
+  function push(t){
+    t = String(t || '').trim();
+    if (t.length >= 2 && out.indexOf(t) < 0) out.push(t);
+  }
+  var re = /[“"]([^”"]{2,80})[”"]/g, m;
+  while ((m = re.exec(ev))) push(m[1]);
+  ev.split(/[；;。]/).forEach(function(seg){
+    seg = seg.replace(/^第\s*\d+\s*页\s*(?:记载|记录|显示|载明|描述|提示)?[:：]?/, '').replace(/[“”"']/g, '').trim();
+    push(seg);
+  });
+  push(ev);
+  out.sort(function(a,b){ return b.length - a.length; });
+  return out.slice(0, 6);
+}
+
+/* 罗马数字统一后再匹配，解决 OCR 把 Ⅲ 写成 ⅡI 的情况 */
+function normForMark(s){
+  var out = '', map = [];
+  var ROMAN = {'Ⅰ':'I','Ⅱ':'II','Ⅲ':'III','Ⅳ':'IV'};
+  for (var i = 0; i < s.length; i++) {
+    var r = ROMAN[s[i]] || s[i];
+    for (var k = 0; k < r.length; k++) { out += r[k]; map.push(i); }
+  }
+  return { text: out, map: map };
+}
+
+function markNeedles(escaped, needles, fid){
+  var norm = normForMark(escaped);
+  var hits = [];
+  needles.forEach(function(raw){
+    var needle = normForMark(esc(raw)).text;
+    if (needle.length < 2) return;
+    var idx = norm.text.indexOf(needle);
+    if (idx < 0) return;
+    var start = norm.map[idx];
+    var end = norm.map[idx + needle.length - 1] + 1;
+    hits.push([start, end]);
+  });
+  hits.sort(function(a,b){ return a[0] - b[0]; });
+  var merged = [];
+  hits.forEach(function(h){
+    var last = merged[merged.length - 1];
+    if (last && h[0] <= last[1]) last[1] = Math.max(last[1], h[1]);
+    else merged.push([h[0], h[1]]);
+  });
+  merged.reverse().forEach(function(h){
+    escaped = escaped.slice(0, h[0]) +
+      '<mark class="hl" data-def="' + esc(fid) + '">' +
+      escaped.slice(h[0], h[1]) + '</mark>' + escaped.slice(h[1]);
+  });
+  return escaped;
+}
+
+function highlightText(escaped, no, focusId){
+  var list = focusId
+    ? S.findings.filter(function(f){ return f.id === focusId; })
+    : S.findings.filter(function(f){ return findingPages(f).indexOf(Number(no)) >= 0; });
+  list.forEach(function(f){
+    var marked = markNeedles(escaped, evidenceNeedles(String(f.evidence || '').trim()), f.id);
+    escaped = marked;
+  });
+  return escaped.split(/\n+/).map(function(line){
+    var t = line.trim();
+    return t ? '<p class="fld">' + t + '</p>' : '';
+  }).join('');
+}
+
+function toggleScan(){
+  S.scan = !S.scan;
+  byId('btnScan').textContent = S.scan ? '看文字' : '看扫描件';
+  gotoPages(S.multi && S.multi.length ? S.multi : [S.curPage], S.focusId || '');
+}
+function prevPage(){ gotoPage(S.curPage - 1); }
+function nextPage(){ gotoPage(S.curPage + 1); }
+function zoom(dir){
+  S.zoom = Math.max(-3, Math.min(4, S.zoom + dir));
+  applyZoom();
+}
+function applyZoom(){
+  var base = 13 + S.zoom * 1.2;
+  $$('.page').forEach(function(p){ p.style.fontSize = base + 'px'; });
+}
+
+/* ============ 缺陷 ============ */
+function sevTag(sev){
+  if (sev === '严重') return 'red';
+  if (sev === '一般') return 'amber';
+  if (sev === '轻微') return 'gray';
+  return 'blue';
+}
+function renderDefects(){
+  var box = byId('defList');
+  var list = S.findings.filter(function(f){
+    if (!S.defSev) return true;
+    if (S.defSev === '提示') return f.origin === 'insurance';
+    return f.severity === S.defSev;
+  });
+  renderReviewBar();
+  if (!list.length) {
+    box.innerHTML = '<div class="empty">' + (S.findings.length ? '该程度下无缺陷' : '本病例未发现缺陷') + '</div>';
+    return;
+  }
+  box.innerHTML = list.map(function(f){
+    var done = f.review_status && f.review_status !== 'pending';
+    var isSign = /签名|签章/.test(f.title || '') || /签名/.test(f.section || '');
+    var acts;
+    if (isSign) {
+      acts = '<button class="primary" onclick="locateDefect(\'' + f.id + '\')">定位原文</button>' +
+             '<button onclick="reviewFinding(\'' + f.id + '\',\'confirmed\')">确认缺失</button>' +
+             '<button onclick="reviewFinding(\'' + f.id + '\',\'rejected\')">签名无误</button>';
+    } else {
+      acts = '<button class="primary" onclick="locateDefect(\'' + f.id + '\')">定位原文</button>' +
+             '<button onclick="reviewFinding(\'' + f.id + '\',\'confirmed\')">转整改</button>' +
+             '<button onclick="reviewFinding(\'' + f.id + '\',\'rejected\')">误报</button>';
+    }
+    var stateTxt = done
+      ? ('已' + (f.review_status === 'confirmed' ? '确认' : '标误报') + (f.reviewer ? ' · ' + esc(f.reviewer) : '') + (f.reviewed_at ? ' ' + fmtTime(f.reviewed_at).slice(11) : ''))
+      : '';
+    return '<div class="defect sev-' + esc(f.severity || '轻微') + (done ? ' done' : '') + '" data-def="' + esc(f.id) + '" onclick="locateDefect(\'' + f.id + '\',true)">' +
+      '<div class="df-head"><span class="tag ' + sevTag(f.severity) + '">' + esc(f.severity || '提示') + '</span>' +
+      '<span class="code">' + esc(f.rule_id || '') + '</span><span class="spacer"></span>' +
+      '<span class="ded" style="color:' + (Number(f.deduction) ? 'var(--red)' : 'var(--muted)') + '">' + (Number(f.deduction) ? '-' + fmtNum(Number(f.deduction)) : '0') + '</span></div>' +
+      '<div class="df-title">' + esc(f.title || '') + '</div>' +
+      (f.evidence ? '<div class="df-quote">' + esc(f.evidence) + '</div>' : '') +
+      '<div class="df-meta">依据：' + esc(f.source || '—') +
+        '　第 ' + esc(findingPages(f).join('、') || '?') + ' 页' + (f.doc ? ' · ' + esc(f.doc) : '') +
+        (f.suggestion ? '<br>整改：' + esc(f.suggestion) : '') +
+        (f.veto ? '<br><span style="color:var(--red)">单项否决指标</span>' : '') + '</div>' +
+      '<div class="df-acts">' + acts + '</div>' +
+      '<div class="df-state">' + stateTxt + '</div></div>';
+  }).join('');
+}
+
+async function locateDefect(fid, scrollOnly){
+  var f = S.findings.filter(function(x){ return x.id === fid; })[0];
+  if (!f) return;
+  S.curDef = S.findings.indexOf(f);
+  S.focusId = fid;
+  $$('.defect').forEach(function(d){ d.classList.remove('active'); });
+  var card = document.querySelector('.defect[data-def="' + fid + '"]');
+  if (card) card.classList.add('active');
+  var pages = findingPages(f);
+  if (pages.length) await gotoPages(pages, fid);
+  if (!scrollOnly) {
+    if (card) card.scrollIntoView({block:'nearest'});
+    setTimeout(function(){
+      var marks = document.querySelectorAll('mark.hl[data-def="' + fid + '"]');
+      if (marks.length) {
+        marks.forEach(function(m){ m.classList.add('flash'); });
+        marks[0].scrollIntoView({block:'center', behavior:'smooth'});
+        setTimeout(function(){ marks.forEach(function(m){ m.classList.remove('flash'); }); }, 1800);
+      } else {
+        var pg = document.querySelector('.page[data-page="' + f.page + '"]');
+        if (pg) pg.scrollIntoView({block:'start'});
+      }
+    }, 520);
+  }
+  setStatus('已定位：' + (f.title || '') + (pages.length > 1 ? '（第 ' + pages.join('、') + ' 页）' : ''));
+}
+
+async function reviewFinding(fid, status){
+  var f = S.findings.filter(function(x){ return x.id === fid; })[0];
+  if (!f) return;
+  var note = '';
+  if (status === 'rejected') {
+    var input = window.prompt('标记为误报的原因（可留空，用于审计记录）', '');
+    if (input === null) return;
+    note = input.trim();
+  }
+  try {
+    var r = await api('/api/findings/' + fid + '/review', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({status: status, note: note})
+    });
+    if (r.finding) Object.keys(r.finding).forEach(function(k){ f[k] = r.finding[k]; });
+    if (r.result) {
+      Object.keys(r.result).forEach(function(k){ S.result[k] = r.result[k]; });
+      renderPatient();
+    }
+    renderDefects();
+    if (S.curPage) gotoPage(S.curPage);
+    toast(status === 'confirmed' ? '已确认缺陷并转整改' : '已标记为误报');
+    setStatus('复核已保存' + (r.result ? '，当前得分 ' + r.result.score : ''));
+  } catch(e) {
+    toast('复核失败：' + e.message);
+  }
+}
+
+async function submitReview(){
+  var rid = S.run && S.run.id;
+  if (!rid) { toast('尚未生成质控结果'); return; }
+  var pending = S.findings.filter(function(f){ return !f.review_status || f.review_status === 'pending'; }).length;
+  if (!S.findings.length) { toast('本病例无缺陷需要复核'); return; }
+  if (pending > 0) { toast('还有 ' + pending + ' 条缺陷未处理，请逐条确认或标记误报'); return; }
+  try {
+    var r = await api('/api/runs/' + rid + '/review-submit', {method: 'POST'});
+    if (r.score != null) {
+      S.result.score = r.score;
+      S.result.grade = r.grade;
+      S.result.version = r.version;
+      S.result.deduction_total = r.deduction_total;
+      if (r.review) S.result.review = r.review;
+      renderPatient();
+    }
+    toast('复核已提交，已生成结果版本 v' + (r.version || '') + ' 并更新报告');
+    setStatus('复核已提交 · 当前得分 ' + (r.score == null ? '—' : r.score));
+    await loadCases(true);
+    showView('todo');
+  } catch(e) {
+    toast('提交复核失败：' + e.message);
+  }
+}
+
+function openReport(){
+  var rid = S.run && S.run.id;
+  if (!rid) { toast('尚未生成质控报告'); return; }
+  window.open('/api/runs/' + rid + '/report?inline=1', '_blank');
+}
+
+/* ============ 整改记录 ============ */
+function renderRecords(){
+  var rows = [];
+  S.cases.forEach(function(c){
+    var rid = (c.latest_run || {}).id;
+    var res = S.results[rid];
+    if (!res) return;
+    (res.findings || []).forEach(function(f){
+      if (!f.review_status || f.review_status === 'pending') return;
+      rows.push({case: c, f: f});
+    });
+  });
+  var st = byId('rStatus').value;
+  if (st) rows = rows.filter(function(x){ return x.f.review_status === st; });
+  rows.sort(function(a,b){ return String(b.f.reviewed_at || '').localeCompare(String(a.f.reviewed_at || '')); });
+  byId('recordRows').innerHTML = rows.length ? rows.map(function(x, i){
+    var f = x.f, c = x.case;
+    var ok = f.review_status === 'confirmed';
+    return '<tr><td class="num">' + (i + 1) + '</td>' +
+      '<td>' + esc(c.patient_name || '—') + '</td>' +
+      '<td class="num">' + esc(f.rule_id || '') + '</td>' +
+      '<td><span class="tag ' + sevTag(f.severity) + '">' + esc(f.severity || '提示') + '</span></td>' +
+      '<td title="' + esc(f.title) + '">' + esc(f.title || '') + '</td>' +
+      '<td style="color:' + (Number(f.deduction) ? 'var(--red)' : 'var(--muted)') + '">' + (Number(f.deduction) ? '-' + fmtNum(Number(f.deduction)) : '0') + '</td>' +
+      '<td><span class="st ' + (ok ? 'todo' : 'arch') + '">' + (ok ? '已确认缺陷' : '误报') + '</span></td>' +
+      '<td class="num">' + fmtTime(f.reviewed_at) + '</td>' +
+      '<td>' + esc(f.reviewer || '—') + '</td></tr>';
+  }).join('') : '<tr><td colspan="9" class="empty">暂无已复核的缺陷记录</td></tr>';
+  byId('sbRecords').textContent = '共 ' + rows.length + ' 条';
+}
+
+function exportCsv(filename, header, rows){
+  var lines = [header].concat(rows);
+  var csv = '\ufeff' + lines.map(function(cols){
+    return cols.map(function(v){ return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }).join(',');
+  }).join('\r\n');
+  var blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+}
+
+/* ============ 规则制定 ============ */
+var ruleAuthoring = null;
+function mountRuleAuthoring(){
+  if (ruleAuthoring) { ruleAuthoring.refresh(); return; }
+  if (!window.RuleAuthoring) return;
+  ruleAuthoring = window.RuleAuthoring.mount({
+    host: 'rulesContent', domain: 'record_qc', toast: toast
+  });
+}
+function reloadRules(){ mountRuleAuthoring(); }
+
+/* ============ 导航 ============ */
+function showView(name){
+  $$('.view').forEach(function(v){ v.classList.remove('active'); });
+  var el = byId('view-' + name);
+  if (el) el.classList.add('active');
+  $$('.nav button').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-nav') === name); });
+  if (name === 'records') renderRecords();
+  if (name === 'rules') mountRuleAuthoring();
+  if (name === 'todo') renderCases();
+  if (window.platformOnViewChange) window.platformOnViewChange(name);
+  setStatus(name === 'todo' ? '就绪' : (name === 'records' ? '整改记录' : (name === 'rules' ? '规则制定' : '')));
+}
+function backToTodo(){ showView('todo'); }
+function backToProblems(){ if (S.sel) showProblems(S.sel); else showView('todo'); }
+
+/* ============ 接入与进度 ============ */
+var picked = [];
+var DOC_TYPES = ['自动识别', '病案首页', '入院记录', '病程记录', '出院记录', '手术记录',
+                 '知情同意', '会诊记录', '医嘱单', '检验报告', '检查报告', '护理文书', '其他'];
+
+function openUpload(cid){
+  S.intakeCid = cid || '';
+  var c = cid ? S.cases.filter(function(x){ return x.id === cid; })[0] : null;
+  byId('inVisitNo').value = c ? (c.visit_no || '') : '';
+  byId('inVisitNo').disabled = !!cid;
+  byId('inVisitType').value = c ? (c.visit_type || 'inpatient') : 'inpatient';
+  byId('inPatient').value = c ? (c.patient_name || '') : '';
+  byId('inDept').value = c ? (c.dept || '') : '';
+  byId('inSource').value = '';
+  picked = []; renderFiles();
+  byId('uploadMask').classList.add('open');
+  setTimeout(function(){ byId(cid ? 'dropzone' : 'inVisitNo').focus(); }, 60);
+}
+function closeUpload(){
+  byId('uploadMask').classList.remove('open');
+  picked = []; S.intakeCid = ''; renderFiles();
+  var i = byId('upInput'); if (i) i.value = '';
+}
+function addFiles(list){
+  Array.prototype.forEach.call(list || [], function(f){
+    picked.push({file: f, type: 'auto'});
+  });
+  renderFiles();
+}
+function renderFiles(){
+  var box = byId('fileList');
+  box.innerHTML = picked.length ? picked.map(function(p, i){
+    return '<div class="file-item">' +
+      '<span class="fn" title="' + esc(p.file.name) + '">' + esc(p.file.name) + '</span>' +
+      '<select class="ctl dt" data-i="' + i + '">' + DOC_TYPES.map(function(t){
+        var v = t === '自动识别' ? 'auto' : t;
+        return '<option value="' + v + '"' + (p.type === v ? ' selected' : '') + '>' + t + '</option>';
+      }).join('') + '</select>' +
+      '<span class="s">' + fmtSize(p.file.size) + '</span></div>';
+  }).join('') : '<div class="file-empty">尚未选择文件</div>';
+  var dis = !picked.length;
+  byId('upStart').disabled = dis;
+  byId('upCollect').disabled = dis;
+}
+byId('fileList').addEventListener('change', function(e){
+  var sel = e.target.closest('select.dt');
+  if (!sel) return;
+  var i = Number(sel.getAttribute('data-i'));
+  if (picked[i]) picked[i].type = sel.value;
+});
+(function bindDrop(){
+  var dz = byId('dropzone');
+  if (!dz) return;
+  ['dragenter','dragover'].forEach(function(ev){
+    dz.addEventListener(ev, function(e){ e.preventDefault(); dz.classList.add('hover'); });
+  });
+  ['dragleave','drop'].forEach(function(ev){
+    dz.addEventListener(ev, function(e){ e.preventDefault(); dz.classList.remove('hover'); });
+  });
+  dz.addEventListener('drop', function(e){
+    if (e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files);
+  });
+})();
+
+function setUploadBusy(b){
+  byId('upStart').disabled = b;
+  byId('upCollect').disabled = b;
+  byId('upStart').textContent = b ? '提交中…' : '归集并质控';
+}
+
+async function startUpload(withQc){
+  if (!picked.length) return;
+  var mode = byId('upMode').value;
+  var cid = S.intakeCid || '';
+  var visitNo = byId('inVisitNo').value.trim();
+  if (!cid && !visitNo){ toast('请填写住院号或门诊就诊号'); return; }
+  var files = picked.slice();
+  setUploadBusy(true);
+  try {
+    if (!cid) {
+      setStatus('正在建立 / 续接就诊…');
+      var it = await api('/api/cases/intake', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+          visit_no: visitNo, visit_type: byId('inVisitType').value,
+          patient_name: byId('inPatient').value.trim(), dept: byId('inDept').value.trim()
+        })
+      });
+      cid = it.case_id;
+      if (it.existed) toast('已续接该就诊号下的已有病案');
+    }
+    var dup = 0;
+    for (var i = 0; i < files.length; i++) {
+      setStatus('归集 ' + (i + 1) + '/' + files.length + '：' + files[i].file.name);
+      var fd = new FormData();
+      fd.append('file', files[i].file, files[i].file.name);
+      fd.append('case_id', cid);
+      fd.append('doc_type', files[i].type || 'auto');
+      fd.append('source_system', byId('inSource').value || '');
+      var up = await api('/api/cases/upload', {method:'POST', body: fd});
+      if (up.duplicate) dup++;
+    }
+    var summary = await api('/api/cases/' + cid + '/intake');
+    var tip = '已归集 ' + files.length + ' 份文书' + (dup ? '（' + dup + ' 份重复已跳过）' : '');
+    if (withQc) {
+      if (!summary.ready) throw new Error('尚未归集任何文书');
+      setStatus('正在解析文书并检查完整性…');
+      var sub = await api('/api/cases/' + cid + '/submit', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({mode: mode, force: false})
+      });
+      if (sub.need_confirm) {
+        var missing = (sub.missing_docs || []).join('、');
+        if (!confirm('以下文书暂未识别到：' + missing + '\n仍要提交质控吗？')) {
+          closeUpload();
+          await loadCases(true);
+          openCase(cid);
+          toast(tip + '，尚未提交质控');
+          return;
+        }
+        await api('/api/cases/' + cid + '/submit', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({mode: mode, force: true})
+        });
+      }
+      closeUpload();
+      toast(tip + '，正在质控');
+      await loadCases(true);
+      openProgress(cid);
+    } else {
+      closeUpload();
+      toast(tip + '，可继续补充资料后再质控');
+      await loadCases(true);
+      openCase(cid);
+    }
+  } catch(e) {
+    toast('接入失败：' + e.message);
+  } finally {
+    setUploadBusy(false);
+  }
+}
+
+var STAGE_NAMES = {
+  ingest:'病例解析', structure:'结构化抽取', deident:'脱敏处理',
+  rules:'形式质控', insurance:'医保核查', sigcheck:'签名核验',
+  semantic:'内涵质控', score:'评分', report:'报告生成'
+};
+
+function openProgress(cid){
+  S.progCid = cid;
+  byId('progCase').textContent = '病例 ' + cid.slice(-8);
+  byId('progPct').textContent = '0%';
+  byId('progBar').style.width = '0%';
+  byId('progStages').innerHTML = '';
+  byId('progLog').textContent = '等待开始…';
+  byId('progDone').style.display = 'none';
+  byId('progressMask').classList.add('open');
+  clearInterval(S.progTimer);
+  pollProgress();
+  S.progTimer = setInterval(pollProgress, 2500);
+}
+
+async function pollProgress(){
+  if (!S.progCid) return;
+  try {
+    var c = await api('/api/cases/' + S.progCid);
+    var lr = c.latest_run || {};
+    var pct = Math.round(lr.progress || 0);
+    byId('progCase').textContent = (c.patient_name || '病例') + ' · ' + (c.record_no || S.progCid.slice(-8));
+    byId('progPct').textContent = pct + '%';
+    byId('progBar').style.width = pct + '%';
+    var stages = lr.stages || [];
+    byId('progStages').innerHTML = stages.map(function(s){
+      var cls = s.status === 'done' ? 'done' : (s.status === 'running' ? 'run' : '');
+      var mark = s.status === 'done' ? '✓' : (s.status === 'running' ? '●' : '·');
+      var txt = s.status === 'done' ? '完成' : (s.status === 'running' ? '执行中' : '等待');
+      return '<div class="pstage ' + cls + '"><span class="d">' + mark + '</span>' +
+        '<span class="t">' + esc(STAGE_NAMES[s.key] || s.name || s.key) + '</span>' +
+        '<span class="s">' + txt + (s.seconds ? ' ' + Math.round(s.seconds) + 's' : '') + '</span></div>';
+    }).join('');
+    var lines = stages.map(function(s){
+      return '[' + (s.status === 'done' ? '完成' : (s.status === 'running' ? '执行' : '等待')) + '] ' +
+        (STAGE_NAMES[s.key] || s.name || s.key) + (s.message ? ' · ' + s.message : '');
+    });
+    if (lr.error) lines.push('[错误] ' + lr.error);
+    var log = byId('progLog');
+    log.textContent = lines.join('\n') || '等待开始…';
+    log.scrollTop = log.scrollHeight;
+    if (lr.status === 'done') {
+      clearInterval(S.progTimer); S.progTimer = null;
+      byId('progDone').style.display = 'block';
+      setStatus('质控完成');
+      await loadCases(true);
+    } else if (lr.status === 'failed') {
+      clearInterval(S.progTimer); S.progTimer = null;
+      toast('质控失败：' + (lr.error || '未知错误'));
+    } else if (!lr.status) {
+      // 尚未创建任务，稍后再查
+    }
+  } catch(e) { /* 忽略瞬时错误 */ }
+}
+
+function closeProgress(){
+  byId('progressMask').classList.remove('open');
+  clearInterval(S.progTimer); S.progTimer = null;
+  S.progCid = null;
+}
+
+/* ============ 事件绑定 ============ */
+byId('caseRows').addEventListener('click', function(e){
+  var btn = e.target.closest('button[data-act]');
+  var tr = e.target.closest('tr[data-case]');
+  if (!tr) return;
+  var cid = tr.getAttribute('data-case');
+  if (btn) {
+    e.stopPropagation();
+    var act = btn.getAttribute('data-act');
+    if (act === 'progress') { openProgress(cid); return; }
+    if (act === 'run') { startRun(cid); return; }
+    if (act === 'intake') { openUpload(cid); return; }
+    if (act === 'report') { openReportFor(cid); return; }
+    if (act === 'archive') { archiveCase(cid); return; }
+    if (act === 'edit') { showProblems(cid); return; }
+  }
+  openCaseEntry(cid);
+});
+
+byId('probRows').addEventListener('click', function(e){
+  var tr = e.target.closest('tr[data-case]');
+  if (!tr) return;
+  openCase(tr.getAttribute('data-case'), tr.getAttribute('data-finding'));
+});
+$$('.chip[data-psev]').forEach(function(chip){
+  chip.addEventListener('click', function(){
+    $$('.chip[data-psev]').forEach(function(x){ x.classList.remove('on'); });
+    chip.classList.add('on');
+    S.probSev = chip.getAttribute('data-psev');
+    renderProblems();
+  });
+});
+
+async function archiveCase(cid){
+  if (!confirm('归档后该病案将锁定，不能再补充文书或重新质控。确认归档？')) return;
+  try {
+    await api('/api/cases/' + cid + '/archive', { method:'POST' });
+    toast('已归档');
+    await loadCases(true);
+    if (S.sel === cid) openCase(cid);
+  } catch(e) { toast('归档失败：' + e.message); }
+}
+
+async function startRun(cid){
+  try {
+    var r = await api('/api/cases/' + cid + '/submit', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({mode:'standard'})
+    });
+    if (r.need_confirm) {
+      var missing = (r.missing_docs || []).join('、');
+      if (!confirm('以下文书暂未识别到：' + missing + '\n仍要提交质控吗？')) return;
+      r = await api('/api/cases/' + cid + '/submit', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({mode:'standard', force:true})
+      });
+    }
+    toast(r.already_running ? '该病例正在质控中' : '已提交质控任务');
+    await loadCases(true);
+    openProgress(cid);
+  } catch(e) { toast('提交失败：' + e.message); }
+}
+
+function openReportFor(cid){
+  var c = S.cases.filter(function(x){ return x.id === cid; })[0];
+  var rid = c && c.latest_run && c.latest_run.id;
+  if (!rid) { toast('尚未生成质控报告'); return; }
+  window.open('/api/runs/' + rid + '/report?inline=1', '_blank');
+}
+
+$$('.chip[data-sev]').forEach(function(chip){
+  chip.addEventListener('click', function(){
+    $$('.chip[data-sev]').forEach(function(x){ x.classList.remove('on'); });
+    chip.classList.add('on');
+    S.defSev = chip.getAttribute('data-sev');
+    renderDefects();
+  });
+});
+byId('fSearch').addEventListener('input', function(){ S.q = this.value.trim(); renderCases(); });
+byId('fDept').addEventListener('change', function(){ S.dept = this.value; renderCases(); });
+byId('btnRefresh').addEventListener('click', function(){ loadCases(); });
+byId('rStatus').addEventListener('change', renderRecords);
+byId('btnExportRecords').addEventListener('click', function(){
+  var rows = [];
+  S.cases.forEach(function(c){
+    var res = S.results[(c.latest_run || {}).id];
+    if (!res) return;
+    (res.findings || []).forEach(function(f){
+      if (!f.review_status || f.review_status === 'pending') return;
+      rows.push([c.patient_name || '', c.visit_no || c.record_no || '', f.rule_id || '', f.severity || '', f.title || '',
+        f.deduction || 0, f.review_status === 'confirmed' ? '已确认缺陷' : '误报',
+        fmtTime(f.reviewed_at), f.reviewer || '']);
+    });
+  });
+  if (!rows.length) { toast('暂无可导出的整改记录'); return; }
+  exportCsv('整改记录_' + nowStr().slice(0,10) + '.csv',
+    ['姓名','住院号','规则编号','程度','缺陷内容','扣分','处理','处理时间','复核人'], rows);
+});
+
+document.addEventListener('keydown', function(e){
+  if (byId('progressMask').classList.contains('open')) { if (e.key === 'Escape') closeProgress(); return; }
+  if (byId('uploadMask').classList.contains('open')) { if (e.key === 'Escape') closeUpload(); return; }
+  if (!byId('view-detail').classList.contains('active')) return;
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  var list = S.findings;
+  if (!list.length) return;
+  var cur = Math.max(0, Math.min(list.length - 1, S.curDef));
+  if (e.key === 'j' || e.key === 'J' || e.key === 'ArrowDown') {
+    e.preventDefault(); S.curDef = Math.min(list.length - 1, cur + 1); locateDefect(list[S.curDef].id);
+  } else if (e.key === 'k' || e.key === 'K' || e.key === 'ArrowUp') {
+    e.preventDefault(); S.curDef = Math.max(0, cur - 1); locateDefect(list[S.curDef].id);
+  } else if (e.key === 'Enter') {
+    e.preventDefault(); locateDefect(list[cur].id);
+  } else if (e.key === '1') {
+    e.preventDefault(); reviewFinding(list[cur].id, 'confirmed');
+  } else if (e.key === '2') {
+    e.preventDefault(); reviewFinding(list[cur].id, 'rejected');
+  } else if (e.key === 'Escape') {
+    showView('todo');
+  }
+});
+
+/* 启动 */
+(async function init(){
+  try {
+    var sys = await api('/api/system');
+    var stdEl = byId('mStandard');
+    if (stdEl) stdEl.textContent = sys.standard || '院内 2021 版';
+  } catch(e) { /* 忽略 */ }
+})();
+</script>
+<script src="/static/rule-authoring.js"></script>
+<script src="/static/platform-shell.js"></script>
+<script src="/static/platform.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+[Unit]
+Description=MRQC Medical Record Quality Control
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/mrqc
+Environment=PYTHONUNBUFFERED=1
+Environment=OMP_NUM_THREADS=2
+Environment=MALLOC_ARENA_MAX=2
+MemoryMax=3G
+ExecStart=/home/ubuntu/mrqc/venv/bin/python run.py 8801
+Restart=always
+RestartSec=3
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+
+[Install]
+WantedBy=multi-user.target

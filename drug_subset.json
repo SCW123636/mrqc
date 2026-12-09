@@ -1,0 +1,11 @@
+{
+  "美罗培南": {"class": "碳青霉烯类抗菌药", "spectrum": "广谱，覆盖多数革兰阴性/阳性菌及厌氧菌", "antibiotic": true, "indications": ["敏感菌所致重症感染", "肺炎", "腹腔感染", "败血症"], "resistance_note": "对碳青霉烯耐药菌(如CRAB碳青霉烯耐药鲍曼不动杆菌、CRE)无效，须依药敏调整", "contraindications": ["对碳青霉烯类过敏"], "interactions": ["与丙戊酸钠合用显著降低丙戊酸血药浓度，可致癫痫发作"]},
+  "氨曲南阿维巴坦": {"class": "单环β内酰胺类+β内酰胺酶抑制剂复方", "spectrum": "针对产金属酶/部分耐药革兰阴性菌", "antibiotic": true, "indications": ["耐药革兰阴性菌感染", "部分CRAB/CRE联合方案"], "resistance_note": "对鲍曼不动杆菌常需与其他药联用", "contraindications": ["对氨曲南或阿维巴坦过敏"], "interactions": []},
+  "万古霉素": {"class": "糖肽类抗菌药", "spectrum": "仅革兰阳性菌(含MRSA、葡萄球菌、肠球菌)", "antibiotic": true, "indications": ["MRSA感染", "耐药葡萄球菌感染"], "resistance_note": "对革兰阴性菌(含鲍曼不动杆菌)天然无效", "contraindications": ["对万古霉素过敏"], "interactions": ["与氨基糖苷类/其他肾毒性药合用增加肾毒性", "需监测血药浓度与肾功能"]},
+  "更昔洛韦": {"class": "抗病毒药(核苷类似物)", "spectrum": "巨细胞病毒CMV", "antibiotic": false, "indications": ["CMV感染", "CMV肺炎", "免疫抑制者CMV病"], "resistance_note": "", "contraindications": ["对更昔洛韦过敏", "严重骨髓抑制慎用"], "interactions": ["与齐多夫定合用加重骨髓抑制", "肾毒性药物合用需减量"]},
+  "替加环素": {"class": "甘氨酰环素类抗菌药", "spectrum": "广谱，含部分耐药鲍曼不动杆菌", "antibiotic": true, "indications": ["复杂腹腔/皮肤软组织感染", "CRAB联合方案"], "resistance_note": "对铜绿假单胞菌天然耐药；血流感染单用疗效有限", "contraindications": ["对四环素类过敏", "妊娠/8岁以下儿童"], "interactions": ["与华法林合用增强抗凝"]},
+  "多粘菌素": {"class": "多肽类抗菌药", "spectrum": "耐药革兰阴性菌(含CRAB、CRE、铜绿)", "antibiotic": true, "indications": ["泛耐药革兰阴性菌感染"], "resistance_note": "肾毒性/神经毒性大，需监测", "contraindications": ["重症肌无力慎用"], "interactions": ["与其他肾毒性药合用增加肾损伤"]},
+  "头孢哌酮舒巴坦": {"class": "第三代头孢+酶抑制剂复方", "spectrum": "革兰阴性为主，舒巴坦对鲍曼不动杆菌有活性", "antibiotic": true, "indications": ["敏感菌感染", "部分鲍曼不动杆菌感染"], "resistance_note": "对CRAB需大剂量舒巴坦或联用", "contraindications": ["对头孢过敏"], "interactions": ["含甲硫四氮唑侧链，用药期间及停药后数日禁酒(双硫仑样反应)", "与抗凝药合用增加出血风险"]},
+  "地塞米松": {"class": "糖皮质激素", "spectrum": "", "antibiotic": false, "indications": ["抗炎", "抗过敏", "间质性肺炎进展期辅助"], "resistance_note": "", "contraindications": ["活动性感染未控制时慎用", "消化道溃疡出血慎用"], "interactions": ["与非甾体抗炎药合用增加消化道出血风险", "升高血糖", "加重低钾"]},
+  "谷胱甘肽": {"class": "保肝辅助药", "spectrum": "", "antibiotic": false, "indications": ["肝功能异常辅助治疗"], "resistance_note": "", "contraindications": ["过敏"], "interactions": []}
+}

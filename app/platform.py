@@ -4,7 +4,7 @@ PLATFORM = {
     'id': 'mrqc-medical-agent',
     'name': '医案智控',
     'title': '医疗智能体工作台',
-    'version': '1.4.0',
+    'version': '1.4.1',
     'organization': '示范医院',
     'description': '本地部署的医疗智能体，本期开放病历质控与合同审核。',
 }
@@ -14,7 +14,7 @@ AGENT = {
     'name': '医疗智能体',
     'role': '临床、病案与合同法务协作助手',
     'role_short': '临床 · 病案 · 合同审核',
-    'version': '1.4.0',
+    'version': '1.4.1',
     'status': 'online',
     'description': '以原文证据为核心，协助完成病历质控、合同风险识别与专业复核。',
     'capabilities': ['病历检索与证据定位', '病历规则与时限核对', '诊断与用药一致性分析',

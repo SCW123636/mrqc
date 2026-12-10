@@ -691,9 +691,14 @@ mark.hl.flash{background:#f8c9c9;box-shadow:0 0 0 2px #dd8f8f}
       <div class="prog-bar"><i id="progBar"></i></div>
       <div id="progStages"></div>
       <div class="plog" id="progLog">等待开始…</div>
-      <div class="prog-done" id="progDone">质控已完成，可进入「我的待办」查看缺陷与整改。</div>
+      <div class="prog-done" id="progDone">质控已完成，可查看问题清单，或返回病历质控列表。</div>
     </div>
-    <div class="modal-f"><button onclick="closeProgress()">关闭</button></div>
+    <div class="modal-f">
+      <button onclick="progressBackToList()">返回列表</button>
+      <button class="primary" id="progRunBtn" style="display:none" onclick="progressStartRun()">开始质控</button>
+      <button class="primary" id="progResultBtn" style="display:none" onclick="progressOpenProblems()">查看问题清单</button>
+      <button onclick="closeProgress()">关闭</button>
+    </div>
   </div>
 </div>
 
@@ -1587,7 +1592,7 @@ async function startUpload(withQc){
         if (!confirm('以下文书暂未识别到：' + missing + '\n仍要提交质控吗？')) {
           closeUpload();
           await loadCases(true);
-          openCase(cid);
+          openProgress(cid, true);
           toast(tip + '，尚未提交质控');
           return;
         }
@@ -1604,7 +1609,7 @@ async function startUpload(withQc){
       closeUpload();
       toast(tip + '，可继续补充资料后再质控');
       await loadCases(true);
-      openCase(cid);
+      openProgress(cid, true);
     }
   } catch(e) {
     toast('接入失败：' + e.message);
@@ -1619,30 +1624,45 @@ var STAGE_NAMES = {
   semantic:'内涵质控', score:'评分', report:'报告生成'
 };
 
-function openProgress(cid){
+var STAGE_KEYS = Object.keys(STAGE_NAMES);
+
+function stopProgTimer(){
+  clearInterval(S.progTimer); S.progTimer = null;
+}
+
+/* intakeOnly：只归集、尚未提交质控，进度面板停在待提交状态 */
+function openProgress(cid, intakeOnly){
   S.progCid = cid;
+  S.progIntakeOnly = !!intakeOnly;
   byId('progCase').textContent = '病例 ' + cid.slice(-8);
   byId('progPct').textContent = '0%';
   byId('progBar').style.width = '0%';
   byId('progStages').innerHTML = '';
   byId('progLog').textContent = '等待开始…';
   byId('progDone').style.display = 'none';
+  byId('progRunBtn').style.display = 'none';
+  byId('progResultBtn').style.display = 'none';
   byId('progressMask').classList.add('open');
-  clearInterval(S.progTimer);
+  stopProgTimer();
   pollProgress();
-  S.progTimer = setInterval(pollProgress, 2500);
 }
 
 async function pollProgress(){
-  if (!S.progCid) return;
+  var cid = S.progCid;
+  if (!cid) return;
   try {
-    var c = await api('/api/cases/' + S.progCid);
+    var c = await api('/api/cases/' + cid);
+    if (S.progCid !== cid) return;
     var lr = c.latest_run || {};
-    var pct = Math.round(lr.progress || 0);
-    byId('progCase').textContent = (c.patient_name || '病例') + ' · ' + (c.record_no || S.progCid.slice(-8));
+    var status = S.progIntakeOnly ? '' : (lr.status || '');
+    var idle = !status;
+    var pct = idle ? 0 : Math.round(lr.progress || 0);
+    byId('progCase').textContent = (c.patient_name || '病例') + ' · ' + (c.visit_no || c.record_no || cid.slice(-8));
     byId('progPct').textContent = pct + '%';
     byId('progBar').style.width = pct + '%';
-    var stages = lr.stages || [];
+    var stages = idle
+      ? STAGE_KEYS.map(function(k){ return {key: k, status: 'pending'}; })
+      : (lr.stages || []);
     byId('progStages').innerHTML = stages.map(function(s){
       var cls = s.status === 'done' ? 'done' : (s.status === 'running' ? 'run' : '');
       var mark = s.status === 'done' ? '✓' : (s.status === 'running' ? '●' : '·');
@@ -1655,28 +1675,49 @@ async function pollProgress(){
       return '[' + (s.status === 'done' ? '完成' : (s.status === 'running' ? '执行' : '等待')) + '] ' +
         (STAGE_NAMES[s.key] || s.name || s.key) + (s.message ? ' · ' + s.message : '');
     });
-    if (lr.error) lines.push('[错误] ' + lr.error);
+    if (idle) lines.unshift('[归集] 已归集 ' + ((c.documents || []).length) + ' 份文书，尚未提交质控');
+    if (status === 'failed' && lr.error) lines.push('[错误] ' + lr.error);
     var log = byId('progLog');
     log.textContent = lines.join('\n') || '等待开始…';
     log.scrollTop = log.scrollHeight;
-    if (lr.status === 'done') {
-      clearInterval(S.progTimer); S.progTimer = null;
-      byId('progDone').style.display = 'block';
+    byId('progRunBtn').style.display = (idle || status === 'failed') ? '' : 'none';
+    byId('progRunBtn').textContent = status === 'failed' ? '重新质控' : '开始质控';
+    byId('progResultBtn').style.display = status === 'done' ? '' : 'none';
+    byId('progDone').style.display = status === 'done' ? 'block' : 'none';
+    if (status === 'running') {
+      if (!S.progTimer) S.progTimer = setInterval(pollProgress, 2500);
+      return;
+    }
+    stopProgTimer();
+    if (status === 'done') {
       setStatus('质控完成');
       await loadCases(true);
-    } else if (lr.status === 'failed') {
-      clearInterval(S.progTimer); S.progTimer = null;
+    } else if (status === 'failed') {
       toast('质控失败：' + (lr.error || '未知错误'));
-    } else if (!lr.status) {
-      // 尚未创建任务，稍后再查
     }
   } catch(e) { /* 忽略瞬时错误 */ }
 }
 
 function closeProgress(){
   byId('progressMask').classList.remove('open');
-  clearInterval(S.progTimer); S.progTimer = null;
+  stopProgTimer();
   S.progCid = null;
+  S.progIntakeOnly = false;
+}
+
+function progressBackToList(){
+  closeProgress();
+  showView('todo');
+}
+
+function progressOpenProblems(){
+  var cid = S.progCid;
+  closeProgress();
+  if (cid) showProblems(cid);
+}
+
+function progressStartRun(){
+  if (S.progCid) startRun(S.progCid, byId('upMode').value);
 }
 
 /* ============ 事件绑定 ============ */
@@ -1722,18 +1763,19 @@ async function archiveCase(cid){
   } catch(e) { toast('归档失败：' + e.message); }
 }
 
-async function startRun(cid){
+async function startRun(cid, mode){
+  var runMode = mode || 'standard';
   try {
     var r = await api('/api/cases/' + cid + '/submit', {
       method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({mode:'standard'})
+      body: JSON.stringify({mode: runMode})
     });
     if (r.need_confirm) {
       var missing = (r.missing_docs || []).join('、');
       if (!confirm('以下文书暂未识别到：' + missing + '\n仍要提交质控吗？')) return;
       r = await api('/api/cases/' + cid + '/submit', {
         method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({mode:'standard', force:true})
+        body: JSON.stringify({mode: runMode, force:true})
       });
     }
     toast(r.already_running ? '该病例正在质控中' : '已提交质控任务');

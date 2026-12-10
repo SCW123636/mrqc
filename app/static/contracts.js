@@ -267,14 +267,21 @@
   }
   function renderPending(item) {
     var failed = item.status === 'failed';
-    var steps = ['上传合同', '解析正文', '规则检查', '人工复核'];
-    var current = failed ? -1 : (item.status === 'pending' ? 0 : 2);
+    var steps = ['上传合同', '解析正文', '规则检查'];
+    if (item.mode === 'hybrid') steps.push('模型复核');
+    steps.push('人工复核');
+    var current = failed ? -1 : (item.status === 'pending' ? 1 : 2);
+    var meta = [item.filename || '未命名合同', item.contract_type || '未分类', modeLabel(item.mode),
+      '上传于 ' + formatDate(item.created_at)].join(' · ');
     return '<div class="document-shell">' + emptyState(failed ? '合同审核失败' : '正在审核合同',
-      failed ? (item.error || '审核过程中发生异常，可重新发起审核。') : '正在解析合同正文并执行规则检查。',
+      failed ? (item.error || '审核过程中发生异常，可重新发起审核。') : '正在解析合同正文并执行规则检查，完成后自动展示风险提示。',
+      '<div class="state-meta">' + esc(meta) + '</div>' +
       '<div class="state-steps">' + steps.map(function (step, index) {
-        var cls = index < current || (index === 2 && !failed && item.status === 'running') ? 'done' : (index === current ? 'active' : '');
+        var cls = index < current ? 'done' : (index === current ? 'active' : '');
         return '<div class="state-step ' + cls + '"><i>' + (index < current ? '✓' : index + 1) + '</i><span>' + step + '</span></div>';
-      }).join('') + '</div>' + (failed ? '<button class="btn primary" data-rerun>重新审核</button>' : '')) + '</div>';
+      }).join('') + '</div>' +
+      '<div class="state-actions"><button type="button" class="btn" data-back-list>返回列表</button>' +
+      (failed ? '<button class="btn primary" type="button" data-rerun>重新审核</button>' : '') + '</div>') + '</div>';
   }
   function findingRange(finding) {
     var anchors = {
@@ -732,11 +739,12 @@
       var tab = event.target.closest('[data-tab]');
       if (tab) { activeTab = tab.getAttribute('data-tab'); renderDocument(); return; }
       if (event.target.closest('[data-new-review]')) { openUpload(); return; }
+      if (event.target.closest('[data-back-list]')) { backToList(); return; }
       var rerun = event.target.closest('[data-rerun]');
       if (rerun && selected) {
         rerun.disabled = true;
         var modeSelect = byId('rerunMode');
-        var rerunMode = modeSelect ? modeSelect.value : 'rules';
+        var rerunMode = modeSelect ? modeSelect.value : (selected.mode === 'hybrid' ? 'hybrid' : 'rules');
         try {
           await api('/api/contract-reviews/' + encodeURIComponent(selected.id) + '/run', {
             method: 'POST', headers: {'Content-Type': 'application/json'},

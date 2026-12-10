@@ -10,7 +10,7 @@ from . import (config, db, ingest, pipeline, scoring, report, segment, extract, 
                auth, inscatalog, platform, contracts, knowledge, rulereg, rule_candidates,
                rule_drafts)
 
-app = FastAPI(title='医案智控 MRQC', version='1.4.0')
+app = FastAPI(title='医案智控 MRQC', version='1.4.1')
 app.mount('/static', StaticFiles(directory=config.STATIC_DIR), name='static')
 
 PUBLIC_API = ('/api/health', '/api/auth/login')
@@ -343,7 +343,7 @@ def platform_registry():
 
 @app.get('/api/system')
 def system():
-    return {'name': '医案智控 MRQC', 'version': '1.4.0',
+    return {'name': '医案智控 MRQC', 'version': '1.4.1',
             'llm_enabled': config.LLM_ENABLED, 'max_rounds': config.MAX_ROUNDS,
             'auth_enabled': config.AUTH_ENABLED,
             'standard': config.STANDARD['name'], 'standard_note': config.STANDARD['note'],
